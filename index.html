@@ -25,7 +25,7 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <progress id="bar" max="1"></progress>
 <div class="row"><span>Speso</span><b id="spent"></b></div>
 <div class="row"><span>Budget</span><b id="budget"></b></div>
-<div class="row" id="wrow"><span>Puoi spendere in 7 giorni</span><b id="week" style="color:var(--y)"></b></div></div>
+<div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
 <select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option></select><button>Aggiungi</button></form>
 <div id="msg" role="status"></div>
@@ -33,13 +33,14 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <h2>Spese</h2><div id="list"></div>
 <h2>Impostazioni</h2><div class="box">
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
+<div class="row"><label for="weekly">Budget settimanale €</label><input id="weekly" inputmode="decimal" size="6"></div>
 <div class="row"><label for="extra">Extra di questo mese €</label><input id="extra" inputmode="decimal" size="6"></div>
 <div class="row"><button class="alt" id="exp">Salva backup</button><button class="alt" id="imp">Ripristina backup</button></div>
 <input type="file" id="file" accept=".json" hidden></div>
 <script>
-const CATS={"Uscite":"sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo giochi bowling colazione","Supermercato":"spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"maglia maglietta felpa jeans pantaloni scarpe giacca vestito regalo amazon shein zara gioco cd libro","Trasporti":"gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"casa lampadina farmacia detersivo cavo caricatore batterie barbiere parrucchiere","Extra":""};
+const CATS={"Uscite":"sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"regalo amazon libro","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Trasporti":"gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"casa lampadina farmacia detersivo batterie barbiere parrucchiere","Extra":""};
 const K="spese-v1",$=i=>document.getElementById(i);
-let S={base:200,extra:{},items:[],learn:{}};
+let S={base:200,weekly:40,extra:{},items:[],learn:{}};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$("msg").textContent="Salvataggio non riuscito: fai un backup."}};
 const eur=n=>n.toLocaleString("it-IT",{maximumFractionDigits:2})+" €";
@@ -59,7 +60,11 @@ function draw(){
  $("left").textContent=eur(left);$("left").className="big"+(left<0?" neg":"");
  $("bar").value=tot?Math.min(1,spent/tot):0;$("spent").textContent=eur(spent);$("budget").textContent=eur(tot);
  const cur=key(now)===m;$("wrow").hidden=!cur;
- if(cur){const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;$("week").textContent=eur(Math.floor(Math.max(0,left)*Math.min(7,days)/days*100)/100)}
+ if(cur){const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+  const day=d=>key(d)+"-"+String(d.getDate()).padStart(2,"0");
+  const used=S.items.filter(i=>i.d.slice(0,10)>=day(mon)&&i.d.slice(0,10)<=day(sun)).reduce((a,i)=>a+Math.round(i.v*100),0)/100;
+  const w=Math.round((S.weekly-used)*100)/100;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
+ $("weekly").value=S.weekly;
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
  $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(items.filter(i=>i.c===c).reduce((a,i)=>a+i.v,0))))));
  $("list").replaceChildren(...items.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(i=>{
@@ -79,6 +84,7 @@ $("f").onsubmit=e=>{e.preventDefault();
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
+$("weekly").onchange=e=>{S.weekly=num(e.target.value);save();draw()};
 $("extra").onchange=e=>{S.extra[key(view)]=num(e.target.value);save();draw()};
 $("exp").onclick=async()=>{const f=new File([JSON.stringify(S)],"backup-spese.json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
