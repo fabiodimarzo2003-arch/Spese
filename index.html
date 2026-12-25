@@ -39,12 +39,16 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <div class="row"><label for="extra">Extra di questo mese €</label><input id="extra" inputmode="decimal" size="6"></div>
 <div class="row"><button class="alt" id="exp">Salva backup</button><button class="alt" id="imp">Ripristina backup</button></div>
 <input type="file" id="file" accept=".json" hidden></div>
+<h2>Backup automatico</h2><div class="box">
+<input id="tok" type="password" placeholder="Incolla qui il token" aria-label="Token GitHub" autocomplete="off" style="width:100%">
+<div class="row"><button class="alt" id="link">Collega</button><button class="alt" id="cres">Ripristina dal cloud</button></div>
+<small id="cst" role="status"></small></div>
 <script>
 const CATS={"Uscite":"mcdonald mcdonald's mc uci sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"famila iper spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"regalo amazon temu aliexpress libro","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Viaggi":"volo aereo ryanair easyjet booking hotel b&b viaggio","Trasporti":"esso eni gpl benzina carburante easypark atm gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"tedi brico leroy casa lampadina detersivo batterie barbiere parrucchiere","Salute":"farmacia medicine visita ticket dentista integratori","Sport":"palestra calcetto padel piscina proteine creatina","Abbonamenti":"abbonamento onedrive spotify netflix prime disney icloud","Extra":""};
 const K="spese-v1",$=i=>document.getElementById(i);
 let S={base:200,weekly:40,extra:{},items:[],learn:{}};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$("msg").textContent="Salvataggio non riuscito: fai un backup."}};
+const save=()=>{setTimeout(()=>cloud(),3000);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$("msg").textContent="Salvataggio non riuscito: fai un backup."}};
 const eur=n=>n.toLocaleString("it-IT",{maximumFractionDigits:2})+" €";
 const num=s=>Math.max(0,parseFloat(String(s).replace(",","."))||0);
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
@@ -113,5 +117,29 @@ const roll=()=>{const k=key(new Date());if(k===lm)return false;lm=k;view=new Dat
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!roll())draw()});
 setInterval(roll,30000);
 draw();
+const URLB="https://api.github.com/repos/fabiodimarzo2003-arch/spese-backup/contents/backup-spese.json";
+let G={},busy=false;try{G=JSON.parse(localStorage.getItem("spese-gh"))||{}}catch(e){}
+const gsave=()=>{try{localStorage.setItem("spese-gh",JSON.stringify(G))}catch(e){}},say=t=>$("cst").textContent=t;
+const api=o=>fetch(URLB,Object.assign({cache:"no-store"},o,{headers:{Authorization:"Bearer "+G.t,Accept:"application/vnd.github+json"}}));
+const body=()=>JSON.stringify(Object.assign({},S,{bk:undefined}));
+async function remote(){const r=await api();if(r.status===404)return null;if(!r.ok)throw r.status;const j=await r.json();
+ return{sha:j.sha,data:JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,"")))))}}
+const err=e=>say(e===401||e===403?"Token non valido, scaduto o senza permesso di scrittura.":e===404?"Repository spese-backup non trovato dal token.":"Backup non riuscito, riprovo più tardi.");
+async function cloud(){if(!G.t||!G.ok||busy)return;const b=body();if(b===G.last){say("Backup aggiornato al "+G.when);return}
+ if(!S.items.some(i=>!i.f))return;busy=true;
+ try{const old=await remote(),r=await api({method:"PUT",body:JSON.stringify({message:"backup",content:btoa(unescape(encodeURIComponent(b))),sha:old?old.sha:undefined})});
+  if(!r.ok)throw r.status;G.last=b;G.when=new Date().toLocaleString("it-IT");gsave();S.bk=Date.now();localStorage.setItem(K,JSON.stringify(S));$("remind").hidden=true;say("Backup aggiornato al "+G.when);busy=false;if(body()!==b)cloud()}
+ catch(e){busy=false;err(e)}}
+$("link").onclick=async()=>{const t=$("tok").value.trim();if(!t)return;G={t};say("Controllo…");
+ try{const old=await remote(),have=new Set(S.items.map(i=>i.d+i.n));
+  G.ok=!old||old.data.items.every(i=>i.f||have.has(i.d+i.n));gsave();$("tok").value="";
+  if(G.ok){say("Collegato.");cloud()}else say("Nel cloud ci sono spese che qui mancano: tocca Ripristina dal cloud.")}
+ catch(e){G={};err(e)}};
+$("cres").onclick=async()=>{const x=$("cres");if(!G.t){say("Prima collega il token.");return}
+ if(x.textContent!=="Confermi?"){x.textContent="Confermi?";return}x.textContent="Ripristina dal cloud";
+ try{const old=await remote();if(!old){say("Nel cloud non c’è ancora un backup.");return}
+  S=Object.assign(S,old.data);G.ok=true;gsave();save();draw();say("Spese ripristinate.")}catch(e){err(e)}};
+addEventListener("online",cloud);document.addEventListener("visibilitychange",cloud);
+say(G.t?(G.when?"Ultimo backup: "+G.when:"Collegato."):"Non ancora attivo.");cloud();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
