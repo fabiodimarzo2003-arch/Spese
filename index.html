@@ -28,7 +28,9 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
 <select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option></select><button>Aggiungi</button></form>
-<div id="msg" role="status"></div>
+<div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
+<div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
+<h2>Andamento del mese</h2><div class="box"><small id="max"></small><div id="chart" role="img" style="display:flex;align-items:flex-end;gap:2px;height:100px"></div><div class="row"><small>1</small><small id="last"></small></div></div>
 <h2>Per categoria</h2><div class="box" id="cats"></div>
 <h2>Spese</h2><div id="list"></div>
 <h2>Impostazioni</h2><div class="box">
@@ -38,7 +40,7 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <div class="row"><button class="alt" id="exp">Salva backup</button><button class="alt" id="imp">Ripristina backup</button></div>
 <input type="file" id="file" accept=".json" hidden></div>
 <script>
-const CATS={"Uscite":"sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"regalo amazon libro","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Trasporti":"gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"casa lampadina farmacia detersivo batterie barbiere parrucchiere","Extra":""};
+const CATS={"Uscite":"mcdonald mcdonald's mc uci sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"famila iper spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"regalo amazon temu aliexpress libro","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Viaggi":"volo aereo ryanair easyjet booking hotel b&b viaggio","Fuori budget":"esso eni gpl benzina carburante","Trasporti":"easypark atm gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"tedi brico leroy casa lampadina detersivo batterie barbiere parrucchiere","Salute":"farmacia medicine visita ticket dentista integratori","Sport":"palestra calcetto padel piscina proteine creatina","Abbonamenti":"abbonamento onedrive spotify netflix prime disney icloud","Extra":""};
 const K="spese-v1",$=i=>document.getElementById(i);
 let S={base:200,weekly:40,extra:{},items:[],learn:{}};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
@@ -47,22 +49,29 @@ const eur=n=>n.toLocaleString("it-IT",{maximumFractionDigits:2})+" €";
 const num=s=>Math.max(0,parseFloat(String(s).replace(",","."))||0);
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 let view=new Date();view.setDate(1);
-function guess(n){const w=n.toLowerCase().split(/\s+/);
+function guess(n){if(/amazon prime|prime video/i.test(n))return "Fuori budget";
+ const w=n.toLowerCase().split(/\s+/);
  if(S.learn[n.toLowerCase()])return S.learn[n.toLowerCase()];
  for(const x of w)if(S.learn[x])return S.learn[x];
  for(const c in CATS)if(CATS[c].split(" ").some(k=>w.includes(k)))return c;return "Extra"}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function row(a,b){const r=el("div",null,"row");r.append(a,b);return r}
+S.items.forEach(i=>{if(i.c==="Abbonamenti e ricariche")i.c="Abbonamenti"});
+for(const k in S.learn)if(S.learn[k]==="Abbonamenti e ricariche")S.learn[k]="Abbonamenti";
+const FIX=[["OneDrive",2],["iCloud+",3]],FT=5;
+function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
+ FIX.forEach(([n,v])=>S.items.push({n,v,c:"Abbonamenti",p:"Carta",f:1,d:k+"-01T12:00:00.000Z"}));save()}
 function draw(){
- const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.reduce((a,i)=>a+Math.round(i.v*100),0)/100;
- const tot=S.base+(S.extra[m]||0),left=Math.round((tot-spent)*100)/100,now=new Date();
+ addFixed();
+ const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.filter(i=>i.c!=="Fuori budget").reduce((a,i)=>a+Math.round(i.v*100),0)/100;
+ const tot=S.base+(S.fixed[m]?FT:0)+(S.extra[m]||0),left=Math.round((tot-spent)*100)/100,now=new Date();
  $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
  $("left").textContent=eur(left);$("left").className="big"+(left<0?" neg":"");
  $("bar").value=tot?Math.min(1,spent/tot):0;$("spent").textContent=eur(spent);$("budget").textContent=eur(tot);
  const cur=key(now)===m;$("wrow").hidden=!cur;
  if(cur){const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
   const day=d=>key(d)+"-"+String(d.getDate()).padStart(2,"0");
-  const used=S.items.filter(i=>i.d.slice(0,10)>=day(mon)&&i.d.slice(0,10)<=day(sun)).reduce((a,i)=>a+Math.round(i.v*100),0)/100;
+  const used=S.items.filter(i=>!i.f&&i.c!=="Fuori budget"&&i.d.slice(0,10)>=day(mon)&&i.d.slice(0,10)<=day(sun)).reduce((a,i)=>a+Math.round(i.v*100),0)/100;
   const w=Math.round((S.weekly-used)*100)/100;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
  $("weekly").value=S.weekly;
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
@@ -73,6 +82,11 @@ function draw(){
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
   box.append(row(el("span",i.n),el("b",eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
+ const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
+ items.filter(i=>!i.f&&i.c!=="Fuori budget").forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
+ $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"#444")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
+ $("max").textContent=mx?"Giorno più alto: "+eur(mx):"Nessuna spesa in questo mese";$("last").textContent=nd;$("chart").setAttribute("aria-label","Spese per giorno, totale "+eur(spent));
+ const since=S.bk||(S.items[0]&&Date.parse(S.items[0].d));$("remind").hidden=!(S.items.length&&Date.now()-since>30*864e5);
  if(!items.length)$("list").append(el("small","Ancora nessuna spesa. Scrivi la prima qui sopra."));
 }
 $("f").onsubmit=e=>{e.preventDefault();
@@ -80,15 +94,18 @@ $("f").onsubmit=e=>{e.preventDefault();
  if(!a||!num(a[2])){$("msg").textContent="Scrivi il nome e poi l’importo, es. pizza 10";return}
  const n=a[1],v=num(a[2]),c=guess(n);
  S.items.push({n,v,c,p:$("pay").value,d:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString()});
- view=new Date();view.setDate(1);$("msg").textContent=n+", "+eur(v)+" in "+c;$("t").value="";save();draw()};
+ last=S.items[S.items.length-1];$("undo").hidden=false;view=new Date();view.setDate(1);$("msg").textContent=n+", "+eur(v)+" in "+c;$("t").value="";save();draw()};
+let last=null;
+$("undo").onclick=()=>{const k=S.items.indexOf(last);if(k>-1){S.items.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
 $("weekly").onchange=e=>{S.weekly=num(e.target.value);save();draw()};
 $("extra").onchange=e=>{S.extra[key(view)]=num(e.target.value);save();draw()};
 $("exp").onclick=async()=>{const f=new File([JSON.stringify(S)],"backup-spese.json",{type:"application/json"});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
- const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});S.bk=Date.now();save();draw()}catch(e){}return}
+ const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();S.bk=Date.now();save();draw()};
+$("bknow").onclick=()=>$("exp").click();
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.items))throw 0;S=d;save();draw();$("msg").textContent="Backup ripristinato"}catch(x){$("msg").textContent="File non valido"}e.target.value=""};
 let lm=key(new Date());
