@@ -27,12 +27,13 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <div class="row"><span>Budget</span><b id="budget"></b></div>
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
-<select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option></select><button>Aggiungi</button></form>
+<select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option><option>Entrata</option></select><button>Aggiungi</button></form>
 <div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
 <h2>Andamento del mese</h2><div class="box"><small id="max"></small><div id="chart" role="img" style="display:flex;align-items:flex-end;gap:2px;height:100px"></div><div class="row"><small>1</small><small id="last"></small></div></div>
 <h2>Per categoria</h2><div class="box" id="cats"></div>
 <h2>Spese</h2><div id="list"></div>
+<h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
 <h2>Impostazioni</h2><div class="box">
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
 <div class="row"><label for="weekly">Budget settimanale €</label><input id="weekly" inputmode="decimal" size="6"></div>
@@ -65,6 +66,12 @@ const FIX=[["OneDrive",2],["iCloud+",3]],FT=5;
 function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
  FIX.forEach(([n,v])=>S.items.push({n,v,c:"Abbonamenti",p:"Carta",f:1,d:k+"-01T12:00:00.000Z"}));save()}
 function draw(){
+ S.inc=S.inc||[];
+ const inc=S.inc.filter(i=>i.d.startsWith(key(view)));
+ $("intot").textContent=eur(inc.reduce((a,i)=>a+Math.round(i.v*100),0)/100);
+ $("inlist").replaceChildren(...inc.slice().reverse().map(i=>{const box=el("div",null,"item"),x=el("button","Elimina","alt");
+  x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.inc.splice(S.inc.indexOf(i),1);save();draw()};
+  box.append(row(el("span",i.n),el("b","+"+eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")),x));return box}));
  S.items.forEach(i=>{if(i.c==="Fuori budget")i.c="Extra"});for(const k in S.learn)if(S.learn[k]==="Fuori budget")delete S.learn[k];
  addFixed();
  const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.reduce((a,i)=>a+Math.round(i.v*100),0)/100;
@@ -94,13 +101,19 @@ function draw(){
  if(!items.length)$("list").append(el("small","Ancora nessuna spesa. Scrivi la prima qui sopra."));
 }
 $("f").onsubmit=e=>{e.preventDefault();
+ const raw=$("t").value.trim(),isIn=raw.startsWith("+")||$("pay").value==="Entrata";
+ if(isIn){const t=raw.replace(/^\+\s*/,""),b=t.match(/^(\d+(?:[.,]\d{1,2})?)\s*€?\s*(.*)$/),c=t.match(/^(.*?)\s+\+?(\d+(?:[.,]\d{1,2})?)\s*€?$/),v=num(b?b[1]:c?c[2]:0),n=(b?b[2]:c?c[1]:"")||"Regalo";
+  if(!v){$("msg").textContent="Scrivi l’importo, es. +50 nonna";return}
+  last={n,v,d:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString()};S.inc.push(last);$("undo").hidden=false;view=new Date();view.setDate(1);
+  $("msg").textContent="Entrata: "+n+", +"+eur(v);$("t").value="";$("pay").value="Carta";save();draw();return}
  const a=$("t").value.trim().match(/^(.*?)\s+(\d+(?:[.,]\d{1,2})?)\s*€?$/);
  if(!a||!num(a[2])){$("msg").textContent="Scrivi il nome e poi l’importo, es. pizza 10";return}
  const n=a[1],v=num(a[2]),c=guess(n);
  S.items.push({n,v,c,p:$("pay").value,d:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString()});
  last=S.items[S.items.length-1];$("undo").hidden=false;view=new Date();view.setDate(1);$("msg").textContent=n+", "+eur(v)+" in "+c;$("t").value="";save();draw()};
 let last=null;
-$("undo").onclick=()=>{const k=S.items.indexOf(last);if(k>-1){S.items.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
+$("undo").textContent="Annulla ultimo inserimento";
+$("undo").onclick=()=>{const a=S.inc.includes(last)?S.inc:S.items,k=a.indexOf(last);if(k>-1){a.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
@@ -126,13 +139,13 @@ async function remote(){const r=await api();if(r.status===404)return null;if(!r.
  return{sha:j.sha,data:JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,"")))))}}
 const err=e=>say(e===401||e===403?"Token non valido, scaduto o senza permesso di scrittura.":e===404?"Repository spese-backup non trovato dal token.":"Backup non riuscito, riprovo più tardi.");
 async function cloud(){if(!G.t||!G.ok||busy)return;const b=body();if(b===G.last){say("Backup aggiornato al "+G.when);return}
- if(!S.items.some(i=>!i.f))return;busy=true;
+ if(!S.items.some(i=>!i.f)&&!(S.inc||[]).length&&!G.last)return;busy=true;
  try{const old=await remote(),r=await api({method:"PUT",body:JSON.stringify({message:"backup",content:btoa(unescape(encodeURIComponent(b))),sha:old?old.sha:undefined})});
   if(!r.ok)throw r.status;G.last=b;G.when=new Date().toLocaleString("it-IT");gsave();S.bk=Date.now();localStorage.setItem(K,JSON.stringify(S));$("remind").hidden=true;say("Backup aggiornato al "+G.when);busy=false;if(body()!==b)cloud()}
  catch(e){busy=false;err(e)}}
 $("link").onclick=async()=>{const t=$("tok").value.trim();if(!t)return;G={t};say("Controllo…");
- try{const old=await remote(),have=new Set(S.items.map(i=>i.d+i.n));
-  G.ok=!old||old.data.items.every(i=>i.f||have.has(i.d+i.n));gsave();$("tok").value="";
+ try{const old=await remote(),have=new Set(S.items.concat(S.inc||[]).map(i=>i.d+i.n));
+  G.ok=!old||old.data.items.concat(old.data.inc||[]).every(i=>i.f||have.has(i.d+i.n));gsave();$("tok").value="";
   if(G.ok){say("Collegato.");cloud()}else say("Nel cloud ci sono spese che qui mancano: tocca Ripristina dal cloud.")}
  catch(e){G={};err(e)}};
 $("cres").onclick=async()=>{const x=$("cres");if(!G.t){say("Prima collega il token.");return}
