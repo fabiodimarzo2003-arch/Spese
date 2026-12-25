@@ -91,7 +91,10 @@ $("exp").onclick=async()=>{const f=new File([JSON.stringify(S)],"backup-spese.js
  const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.items))throw 0;S=d;save();draw();$("msg").textContent="Backup ripristinato"}catch(x){$("msg").textContent="File non valido"}e.target.value=""};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});
+let lm=key(new Date());
+const roll=()=>{const k=key(new Date());if(k===lm)return false;lm=k;view=new Date();view.setDate(1);draw();return true};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!roll())draw()});
+setInterval(roll,30000);
 draw();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
