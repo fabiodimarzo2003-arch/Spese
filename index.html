@@ -22,6 +22,62 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 body{background:var(--bg,#000)}
 :root[data-t="blu"]{--bg:#02040c;--box:#091126;--y:#e8b94a;--b:#7fa8ff;--r:#ff4d4d}
 :root[data-t="bordeaux"]{--bg:#0f0506;--box:#3a0d18;--y:#e9c9a3;--b:#e29aa8;--r:#ff6a3d}
+:root[data-t="bosco"]{--bg:#06140e;--box:#10291d;--y:#d9b36c;--b:#8fcfa8;--g:#7ee08a;--r:#ff6b57}
+:root[data-t="grafite"]{--bg:#141517;--box:#222428;--y:#ff8a2a;--b:#c9ced6;--g:#4fd18b;--r:#ff5468}
+:root[data-t="prugna"]{--bg:#110a18;--box:#27173a;--y:#f2a7d8;--b:#b9a2ff;--g:#5fe0b0;--r:#ff6b6b}
+:root[data-t="natale"]{--bg:#9d2926;--box:#0d4a2a;--y:#ffd45e;--b:#ffdf7a;--g:#ffd45e;--r:#ffb3ab}
+:root[data-t="capodanno"]{--bg:#050403;--box:#1b1606;--y:#f2c94c;--b:#ff5c5c;--g:#7ee08a;--r:#ff5c5c}
+:root[data-t="epifania"]{--bg:#070a24;--box:#1b1548;--y:#ffd75e;--b:#c3a6ff;--g:#6fe0a8;--r:#ff6b6b}
+:root[data-t="inverno"]{--bg:#06111c;--box:#102638;--y:#9fdcff;--b:#e8f6ff;--g:#6fe0b0;--r:#ff6b6b}
+:root[data-t="valentino"]{--bg:#17050c;--box:#3d0c1e;--y:#ff8fb1;--b:#d5dbe3;--g:#7ee0a0;--r:#ff6a3d}
+:root[data-t="carnevale"]{--bg:#1f0d02;--box:#4a2205;--y:#ff9416;--b:#ffc163;--g:#7ee08a;--r:#ff6b6b}
+:root[data-t="primavera"]{--bg:#08170d;--box:#143021;--y:#ffa8c8;--b:#a6e57a;--g:#7ee08a;--r:#ff6b57}
+:root[data-t="pasqua"]{--bg:#22130a;--box:#432a17;--y:#ffd93d;--b:#a9d65c;--g:#a9d65c;--r:#ff7b6b}
+:root[data-t="estate"]{--bg:#05304d;--box:#0a496e;--y:#ffd59a;--b:#8fe3ff;--g:#8ff5b0;--r:#ff9a8a}
+:root[data-t="ferragosto"]{--bg:#041a2a;--box:#0a3450;--y:#ffd59a;--b:#5fd8f0;--g:#7ff0a0;--r:#ff7a66}
+:root[data-t="autunno"]{--bg:#160c05;--box:#33200f;--y:#e8a13a;--b:#e88a5c;--g:#a8d66b;--r:#ff5f4d}
+:root[data-t="halloween"]{--bg:#0a0610;--box:#22102f;--y:#ff8c1a;--b:#b98cff;--g:#8be04e;--r:#ff4d5e}
+:root[data-t="tardaprimavera"]{--bg:#151a09;--box:#2a3115;--y:#ffa94d;--b:#ffcb80;--g:#93e07a;--r:#ff6b57}
+:root[data-t="liberazione"]{--bg:#07130c;--box:#0f2a1b;--y:#ffffff;--b:#ff6b6b;--g:#63d98a;--r:#ff8a80}
+:root[data-t="repubblica"]{--bg:#120809;--box:#2d1114;--y:#ffffff;--b:#63d98a;--g:#63d98a;--r:#ff7b7b}
+:root[data-t="tardoinverno"]{--bg:#081a18;--box:#123330;--y:#bfe8a8;--b:#bfeee0;--g:#7fe3a8;--r:#ff6b6b}
+:root[data-t="tardaestate"]{--bg:#0b2a3f;--box:#164260;--y:#ffb35c;--b:#ffd08a;--g:#9ff0a0;--r:#ff9a8a}
+:root[data-t="tardoautunno"]{--bg:#0f0b0a;--box:#261b17;--y:#c58a52;--b:#d8a58a;--g:#b5c97a;--r:#ff6b57}
+:root[data-t="chiaro"]{color-scheme:light;--bg:#eef1f4;--box:#fff;--y:#1d4ed8;--b:#1f2a37;--g:#12703a;--r:#c4161c}
+:root[data-t="chiaro"] body{color:#16191d}
+:root[data-t="chiaro"] :is(input,select,.alt){color:#16191d;border-color:#8a939e}
+:root[data-t="chiaro"] #t{border-color:var(--y)}
+:root[data-t="chiaro"] .box{border-color:#aab3bd}
+:root[data-t="chiaro"] button:not(.alt){color:#fff}
+:root[data-t="chiaro"] small{color:#55606c}
+:root[data-t="chiaro"] .item{border-color:#cbd2da}
+#month::after{content:var(--sym,'')}
+:root[data-t="natale"]{--sym:" 🎄"}
+:root[data-t="capodanno"]{--sym:" 🥂"}
+:root[data-t="epifania"]{--sym:" ⭐"}
+:root[data-t="inverno"]{--sym:" ❄️"}
+:root[data-t="valentino"]{--sym:" ❤️"}
+:root[data-t="carnevale"]{--sym:" 🎭"}
+:root[data-t="primavera"]{--sym:" 🌸"}
+:root[data-t="pasqua"]{--sym:" 🐣"}
+:root[data-t="estate"]{--sym:" ☀️"}
+:root[data-t="ferragosto"]{--sym:" 🏖️"}
+:root[data-t="autunno"]{--sym:" 🍂"}
+:root[data-t="halloween"]{--sym:" 🎃"}
+:root[data-t="tardaprimavera"]{--sym:" 🌼"}
+:root[data-t="liberazione"]{--sym:" 🇮🇹"}
+:root[data-t="repubblica"]{--sym:" 🇮🇹"}
+:root[data-t="tardoinverno"]{--sym:" 🌱"}
+:root[data-t="tardaestate"]{--sym:" 🌅"}
+:root[data-t="tardoautunno"]{--sym:" 🌰"}
+:root[data-t="chiaro"]{--z:#c5ccd4}
+:root[data-t="natale"] :is(body,input,select,.alt){color:#ffdf7a}
+:root[data-t="natale"] :is(.box,#t,.alt,select,.item){border-color:#ffd45e}
+:root[data-t="natale"] .box{border-width:2px}
+:root[data-t="natale"] :is(small,input::placeholder){color:#f3d58c}
+:root[data-t="natale"] button:not(.alt){color:#2b1a00}
+:root[data-t="valentino"] :is(.box,#t,.alt,select){border-color:#c9ced6}
+:root[data-t="valentino"] .box{border-width:2px}
 </style></head><body>
 <div class="row"><button class="alt" id="prev" aria-label="Mese precedente">‹</button><h2 id="month" style="margin:0"></h2><button class="alt" id="next" aria-label="Mese successivo">›</button></div>
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
@@ -38,7 +94,7 @@ body{background:var(--bg,#000)}
 <h2>Spese</h2><div id="list"></div>
 <h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
 <h2>Impostazioni</h2><div class="box">
-<div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option></select></div>
+<div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option><option value="bosco">Verde bosco</option><option value="grafite">Grafite</option><option value="prugna">Prugna</option><option value="chiaro">Chiaro</option><option value="auto">Tema del periodo (automatico)</option></select></div>
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
 <div class="row"><label for="weekly">Budget settimanale €</label><input id="weekly" inputmode="decimal" size="6"></div>
 <div class="row"><label for="extra">Extra di questo mese €</label><input id="extra" inputmode="decimal" size="6"></div>
@@ -69,8 +125,18 @@ for(const k in S.learn)if(S.learn[k]==="Abbonamenti e ricariche")S.learn[k]="Abb
 const FIX=[["OneDrive",2],["iCloud+",3]],FT=5;
 function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
  FIX.forEach(([n,v])=>S.items.push({n,v,c:"Abbonamenti",p:"Carta",f:1,d:k+"-01T12:00:00.000Z"}));save()}
+function autoTheme(d){const y=d.getFullYear(),md=(d.getMonth()+1)*100+d.getDate();
+ if(md===425)return"liberazione";if(md===602)return"repubblica";
+ const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,
+  l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+ const diff=Math.round((Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,Math.floor(n/31)-1,n%31+1))/864e5);
+ if(diff>=-7&&diff<=1)return"pasqua";
+ if(md>=1227||md<=101)return"capodanno";if(md<=106)return"epifania";if(md>=1201)return"natale";
+ if(md>=209&&md<=213)return"carnevale";if(md===214)return"valentino";
+ if(md>=1025&&md<=1101)return"halloween";if(md>=813&&md<=816)return"ferragosto";
+ if(md<215)return"inverno";if(md<301)return"tardoinverno";if(md<426)return"primavera";if(md<=601)return"tardaprimavera";if(md<817)return"estate";if(md<901)return"tardaestate";if(md>=1102&&md<=1120)return"tardoautunno";return"autunno"}
 function draw(){
- $("theme").value=S.theme||"";if(document.documentElement)document.documentElement.setAttribute("data-t",S.theme||"");
+ const th=S.theme===undefined?"auto":S.theme;$("theme").value=th;if($("theme").selectedIndex<0)$("theme").value="auto";document.documentElement.setAttribute("data-t",$("theme").value==="auto"?autoTheme(new Date()):th);
  S.inc=S.inc||[];
  const inc=S.inc.filter(i=>i.d.startsWith(key(view)));
  $("intot").textContent=eur(inc.reduce((a,i)=>a+Math.round(i.v*100),0)/100);
@@ -100,7 +166,7 @@ function draw(){
   box.append(row(el("span",i.n),el("b",eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
  items.filter(i=>!i.f).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
- $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"#444")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
+ $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
  $("max").textContent=mx?"Giorno più alto: "+eur(mx):"Nessuna spesa in questo mese";$("last").textContent=nd;$("chart").setAttribute("aria-label","Spese per giorno, totale "+eur(spent));
  const since=S.bk||(S.items[0]&&Date.parse(S.items[0].d));$("remind").hidden=!(S.items.length&&Date.now()-since>30*864e5);
  if(!items.length)$("list").append(el("small","Ancora nessuna spesa. Scrivi la prima qui sopra."));
