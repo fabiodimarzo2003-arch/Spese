@@ -78,6 +78,7 @@ body{background:var(--bg,#000)}
 :root[data-t="natale"] button:not(.alt){color:#2b1a00}
 :root[data-t="valentino"] :is(.box,#t,.alt,select){border-color:#c9ced6}
 :root[data-t="valentino"] .box{border-width:2px}
+:root[data-t="natale"] :is(#left.neg,#week[style*="--r"]){background:#d5001c;color:#fff!important;border:1px solid #fff;padding:0 8px}
 </style></head><body>
 <div class="row"><button class="alt" id="prev" aria-label="Mese precedente">‹</button><h2 id="month" style="margin:0"></h2><button class="alt" id="next" aria-label="Mese successivo">›</button></div>
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
@@ -132,7 +133,7 @@ function autoTheme(d){const y=d.getFullYear(),md=(d.getMonth()+1)*100+d.getDate(
  const diff=Math.round((Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,Math.floor(n/31)-1,n%31+1))/864e5);
  if(diff>=-7&&diff<=1)return"pasqua";
  if(md>=1227||md<=101)return"capodanno";if(md<=106)return"epifania";if(md>=1201)return"natale";
- if(md>=209&&md<=213)return"carnevale";if(md===214)return"valentino";
+ if(md===214)return"valentino";if(diff>=-52&&diff<=-47)return"carnevale";
  if(md>=1025&&md<=1101)return"halloween";if(md>=813&&md<=816)return"ferragosto";
  if(md<215)return"inverno";if(md<301)return"tardoinverno";if(md<426)return"primavera";if(md<=601)return"tardaprimavera";if(md<817)return"estate";if(md<901)return"tardaestate";if(md>=1102&&md<=1120)return"tardoautunno";return"autunno"}
 function monthTheme(v){const now=new Date();if(key(v)===key(now))return autoTheme(now);
