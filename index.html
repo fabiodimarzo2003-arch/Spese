@@ -19,6 +19,9 @@ button{background:var(--y);color:#000;border:0;font-weight:bold}
 .item{border-bottom:1px solid #333;padding:8px 0}.item b{color:var(--y)}
 .item select,.item button{padding:4px;font-size:16px}
 small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
+body{background:var(--bg,#000)}
+:root[data-t="blu"]{--bg:#02040c;--box:#091126;--y:#e8b94a;--b:#7fa8ff;--r:#ff4d4d}
+:root[data-t="bordeaux"]{--bg:#0f0506;--box:#3a0d18;--y:#e9c9a3;--b:#e29aa8;--r:#ff6a3d}
 </style></head><body>
 <div class="row"><button class="alt" id="prev" aria-label="Mese precedente">‹</button><h2 id="month" style="margin:0"></h2><button class="alt" id="next" aria-label="Mese successivo">›</button></div>
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
@@ -35,6 +38,7 @@ small{color:#aaa}#msg{color:var(--g);min-height:20px;margin-top:6px}
 <h2>Spese</h2><div id="list"></div>
 <h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
 <h2>Impostazioni</h2><div class="box">
+<div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option></select></div>
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
 <div class="row"><label for="weekly">Budget settimanale €</label><input id="weekly" inputmode="decimal" size="6"></div>
 <div class="row"><label for="extra">Extra di questo mese €</label><input id="extra" inputmode="decimal" size="6"></div>
@@ -66,6 +70,7 @@ const FIX=[["OneDrive",2],["iCloud+",3]],FT=5;
 function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
  FIX.forEach(([n,v])=>S.items.push({n,v,c:"Abbonamenti",p:"Carta",f:1,d:k+"-01T12:00:00.000Z"}));save()}
 function draw(){
+ $("theme").value=S.theme||"";if(document.documentElement)document.documentElement.setAttribute("data-t",S.theme||"");
  S.inc=S.inc||[];
  const inc=S.inc.filter(i=>i.d.startsWith(key(view)));
  $("intot").textContent=eur(inc.reduce((a,i)=>a+Math.round(i.v*100),0)/100);
@@ -116,6 +121,7 @@ $("undo").textContent="Annulla ultimo inserimento";
 $("undo").onclick=()=>{const a=S.inc.includes(last)?S.inc:S.items,k=a.indexOf(last);if(k>-1){a.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
+$("theme").onchange=e=>{S.theme=e.target.value;save();draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
 $("weekly").onchange=e=>{S.weekly=num(e.target.value);save();draw()};
 $("extra").onchange=e=>{S.extra[key(view)]=num(e.target.value);save();draw()};
