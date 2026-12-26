@@ -135,8 +135,12 @@ function autoTheme(d){const y=d.getFullYear(),md=(d.getMonth()+1)*100+d.getDate(
  if(md>=209&&md<=213)return"carnevale";if(md===214)return"valentino";
  if(md>=1025&&md<=1101)return"halloween";if(md>=813&&md<=816)return"ferragosto";
  if(md<215)return"inverno";if(md<301)return"tardoinverno";if(md<426)return"primavera";if(md<=601)return"tardaprimavera";if(md<817)return"estate";if(md<901)return"tardaestate";if(md>=1102&&md<=1120)return"tardoautunno";return"autunno"}
+function monthTheme(v){const now=new Date();if(key(v)===key(now))return autoTheme(now);
+ const n={},y=v.getFullYear(),m=v.getMonth();
+ for(let d=new Date(y,m,1,12);d.getMonth()===m;d.setDate(d.getDate()+1)){const t=autoTheme(d);n[t]=(n[t]||0)+1}
+ return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]}
 function draw(){
- const th=S.theme===undefined?"auto":S.theme;$("theme").value=th;if($("theme").selectedIndex<0)$("theme").value="auto";document.documentElement.setAttribute("data-t",$("theme").value==="auto"?autoTheme(new Date()):th);
+ const th=S.theme===undefined?"auto":S.theme;$("theme").value=th;if($("theme").selectedIndex<0)$("theme").value="auto";document.documentElement.setAttribute("data-t",$("theme").value==="auto"?monthTheme(view):th);
  S.inc=S.inc||[];
  const inc=S.inc.filter(i=>i.d.startsWith(key(view)));
  $("intot").textContent=eur(inc.reduce((a,i)=>a+Math.round(i.v*100),0)/100);
