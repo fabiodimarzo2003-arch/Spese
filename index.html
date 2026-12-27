@@ -125,7 +125,7 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div class="row"><span>Budget</span><b id="budget"></b></div>
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
-<select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option><option>Entrata</option></select><button>Aggiungi</button></form>
+<select id="pay" hidden><option>Carta</option><option>Contanti</option><option>Entrata</option></select><div id="paybtn" role="group" aria-label="Pagamento" style="display:flex;gap:8px;width:100%;margin:8px 0"><button type="button" class="alt" data-v="Carta" style="flex:1">Carta</button><button type="button" class="alt" data-v="Contanti" style="flex:1">Contanti</button><button type="button" class="alt" data-v="Entrata" style="flex:1">Entrata</button></div><button style="width:100%">Aggiungi</button></form>
 <div id="prevw" aria-live="polite" style="color:var(--y);opacity:.75;margin:4px 0"></div>
 <div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
@@ -293,6 +293,11 @@ function readBackup(d){const ok=a=>Array.isArray(a)&&a.every(i=>i&&typeof i.n===
  if(!r.fixed){r.fixed={};r.items.forEach(i=>{if(i.f)r.fixed[i.d.slice(0,7)]=1})}
  return r}
 let pf="";
+// tre pulsanti di pagamento: Carta è la scelta di partenza e torna dopo ogni invio
+const paySync=()=>document.querySelectorAll("#paybtn button").forEach(b=>{const on=b.dataset.v===$("pay").value;b.setAttribute("aria-pressed",on);b.style.background=on?"var(--y)":"";b.style.color=on?(document.documentElement.dataset.t==="chiaro"?"#fff":"#000"):""});
+document.querySelectorAll("#paybtn button").forEach(b=>b.onclick=()=>{$("pay").value=b.dataset.v;$("pay").dispatchEvent(new Event("change"));paySync()});
+$("f").addEventListener("submit",()=>{if(!$("t").value)$("pay").value="Carta";paySync()});
+$("theme").addEventListener("change",paySync);
 function preview(){const out=$("prevw"),raw=$("t").value.trim(),a=raw.match(/^(.*?)\s+(\d+(?:[.,]\d{1,2})?)\s*€?$/);
  if(!a||raw.startsWith("+")||$("pay").value==="Entrata"){out.textContent="";return}
  const v=num(a[2]),r=x=>eur(Math.round((x-v)*100)/100),today=iso(new Date()),t=(S.trips||[]).find(t=>today>=t.a&&today<=t.b);
@@ -361,7 +366,7 @@ let lm=key(new Date());
 const roll=()=>{const k=key(new Date());if(k===lm)return false;lm=k;view=new Date();view.setDate(1);draw();return true};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!roll())draw()});
 setInterval(roll,30000);
-draw();
+draw();paySync();
 const URLB="https://api.github.com/repos/fabiodimarzo2003-arch/spese-backup/contents/backup-spese.json";
 let G={},busy=false;try{G=JSON.parse(localStorage.getItem("spese-gh"))||{}}catch(e){}
 const gsave=()=>{try{localStorage.setItem("spese-gh",JSON.stringify(G))}catch(e){}},say=t=>$("cst").textContent=t;
