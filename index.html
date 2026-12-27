@@ -234,7 +234,7 @@ $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("theme").onchange=e=>{S.theme=e.target.value;save();draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
 $("extra").onchange=e=>{S.extra[key(view)]=num(e.target.value);save();draw()};
-$("exp").onclick=async()=>{const f=new File([JSON.stringify(S)],"backup-spese.json",{type:"application/json"});
+$("exp").onclick=async()=>{const oggi=new Date(),f=new File([JSON.stringify(S)],"backup-spese-"+String(oggi.getDate()).padStart(2,"0")+"-"+String(oggi.getMonth()+1).padStart(2,"0")+"-"+oggi.getFullYear()+".json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});S.bk=Date.now();save();draw()}catch(e){}return}
  const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();S.bk=Date.now();save();draw()};
 $("bknow").onclick=()=>$("exp").click();
