@@ -120,11 +120,13 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div class="row"><button class="alt" id="prev" aria-label="Mese precedente">‹</button><h2 id="month" style="margin:0"></h2><button class="alt" id="next" aria-label="Mese successivo">›</button></div>
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
 <progress id="bar" max="1"></progress>
-<div class="row"><span>Speso</span><b id="spent"></b></div>
+<div class="row"><span>Speso</span><b id="spent" style="color:var(--r)"></b></div>
+<div class="row"><span>Abbonamenti (a parte)</span><b id="subs"></b></div>
 <div class="row"><span>Budget</span><b id="budget"></b></div>
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
 <select id="pay" aria-label="Pagamento"><option>Carta</option><option>Contanti</option><option>Entrata</option></select><button>Aggiungi</button></form>
+<div id="prevw" aria-live="polite" style="color:var(--y);opacity:.75;margin:4px 0"></div>
 <div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
 <h2>Andamento del mese</h2><div class="box"><small id="max"></small><div id="chart" role="img" style="display:flex;align-items:flex-end;gap:2px;height:100px"></div><div class="row"><small>1</small><small id="last"></small></div></div>
@@ -193,6 +195,7 @@ function monthTheme(v){const now=new Date();if(key(v)===key(now))return autoThem
  const n={},y=v.getFullYear(),m=v.getMonth();
  for(let d=new Date(y,m,1,12);d.getMonth()===m;d.setDate(d.getDate()+1)){const t=autoTheme(d);n[t]=(n[t]||0)+1}
  return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]}
+let nowL=0,nowW=0;
 function draw(){
  const th=S.theme===undefined?"auto":S.theme;$("theme").value=th;if($("theme").selectedIndex<0)$("theme").value="auto";document.documentElement.setAttribute("data-t",$("theme").value==="auto"?monthTheme(view):th);
  S.inc=S.inc||[];
@@ -207,12 +210,13 @@ function draw(){
  const tot=S.base+items.filter(i=>i.f).reduce((a,i)=>a+Math.round(i.v*100),0)/100+(S.extra[m]||0)-awayCut(view.getFullYear(),view.getMonth()),left=Math.round((tot-spent)*100)/100,now=new Date();
  $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
  $("left").textContent=eur(left);$("left").className="big"+(left<0?" neg":"");
- $("bar").value=tot?Math.min(1,spent/tot):0;$("spent").textContent=eur(spent);$("budget").textContent=eur(tot);
+ const subs=tot$(items.filter(i=>i.f)),sp=Math.round((spent-subs)*100)/100,bg=Math.round((tot-subs)*100)/100;
+ $("bar").value=bg>0?Math.max(0,Math.min(1,sp/bg)):0;$("spent").textContent=eur(sp);$("subs").textContent=eur(subs);$("budget").textContent=eur(bg);if(key(now)===m)nowL=left;
  const cur=key(now)===m;$("wrow").hidden=!cur;
  if(cur){const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
   const day=d=>key(d)+"-"+String(d.getDate()).padStart(2,"0");
   const used=S.items.filter(i=>!i.f&&i.d.slice(0,10)>=day(mon)&&i.d.slice(0,10)<=day(sun)).reduce((a,i)=>a+Math.round(i.v*100),0)/100;
-  const w=Math.round((weekQuota(mon)-used)*100)/100;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
+  const w=Math.round((weekQuota(mon)-used)*100)/100;nowW=w;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
  $("weekly").value=cur?weekQuota(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7)):Math.floor(S.base*7/new Date(view.getFullYear(),view.getMonth()+1,0).getDate()+1e-9);
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
  $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(items.filter(i=>i.c===c).reduce((a,i)=>a+i.v,0))))));
@@ -260,10 +264,16 @@ $("file").onchange=async e=>{try{const d=readBackup(JSON.parse(await e.target.fi
 function readBackup(d){const ok=a=>Array.isArray(a)&&a.every(i=>i&&typeof i.n==="string"&&typeof i.d==="string"&&Number.isFinite(i.v));
  if(!d||!ok(d.items)||(d.inc&&!ok(d.inc))||(d.trips&&!d.trips.every(t=>t&&t.a&&t.b&&ok(t.items)))||(d.plan&&!Array.isArray(d.plan)))throw 0;
  const r=Object.assign({weekly:40},d);
- if(!Number.isFinite(r.base))r.base=200;r.extra=r.extra||{};r.learn=r.learn||{};r.inc=r.inc||[];r.plan=r.plan||[];r.trips=r.trips||[];
+ if(!Number.isFinite(r.base))r.base=200;r.extra=r.extra||{};r.learn=r.learn||{};r.inc=r.inc||[];r.plan=r.plan||[];r.notes=r.notes||{};r.trips=r.trips||[];
  if(!r.fixed){r.fixed={};r.items.forEach(i=>{if(i.f)r.fixed[i.d.slice(0,7)]=1})}
  return r}
 let pf="";
+function preview(){const out=$("prevw"),raw=$("t").value.trim(),a=raw.match(/^(.*?)\s+(\d+(?:[.,]\d{1,2})?)\s*€?$/);
+ if(!a||raw.startsWith("+")||$("pay").value==="Entrata"){out.textContent="";return}
+ const v=num(a[2]),r=x=>eur(Math.round((x-v)*100)/100),today=iso(new Date()),t=(S.trips||[]).find(t=>today>=t.a&&today<=t.b);
+ out.textContent=t?(t.bud?"Dopo: restano per il viaggio "+r(t.bud-tot$(t.items)):"Va nel viaggio "+t.n+", mese e settimana non cambiano"):"Dopo: mese "+r(nowL)+", settimana "+r(nowW)}
+$("t").addEventListener("input",preview);$("pay").addEventListener("change",preview);
+$("f").addEventListener("submit",preview);$("undo").addEventListener("click",preview);
 function ask(label,go){const b=el("button",label,"alt");b.onclick=()=>{if(b.textContent!=="Confermi?"){b.textContent="Confermi?";return}go()};return b}
 const done=()=>{save();draw()};
 const unlink=(id,r)=>{S.items=S.items.filter(i=>!(i.pl===id&&(r===undefined||!!i.r===r)))};
@@ -287,9 +297,16 @@ function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
  const real=items.filter(i=>!i.f&&i.v>0&&!S.plan.some(q=>q.id===i.pl&&q.t==="ant")),big=real.slice().sort((a,b)=>b.v-a.v)[0];
  const top=Object.keys(CATS).map(c=>[c,tot$(real.filter(i=>i.c===c))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
  const pc=prev>0?Math.round((spent-prev)/prev*100):null,line=(a,b)=>row(el("span",a),el("b",b));
- $("sum").replaceChildren(line("Speso"+(key(view)===key(new Date())?" finora":""),eur(spent)),line("Saldo del mese",eur(left)),line("Entrate extra",eur(tot$(inc))),
+ $("sum").replaceChildren(line("Speso senza abbonamenti"+(key(view)===key(new Date())?" finora":""),eur(tot$(items.filter(i=>!i.f)))),line("Saldo del mese",eur(left)),line("Entrate extra",eur(tot$(inc))),
   line("Spesa più alta",big?big.n+", "+eur(big.v):"nessuna"),...top.map((x,i)=>line((i+1)+". "+x[0],eur(x[1]))),
   line("Rispetto al mese prima",pc===null?"nessun dato":pc===0?"uguale":Math.abs(pc)+"% in "+(pc>0?"più":"meno")));
+ // spese almeno 3 volte sopra la media della categoria (servono 3 spese di confronto)
+ const normal=S.items.filter(i=>!i.f&&!i.pl&&i.v>0);
+ real.filter(i=>!i.pl).forEach(i=>{const o=normal.filter(x=>x!==i&&x.c===i.c);if(o.length<3)return;const avg=tot$(o)/o.length;if(i.v<avg*3)return;
+  const r=line("Spesa anomala: "+i.n+" ("+Math.round(i.v/avg)+"x la media)",eur(i.v));r.style.cssText="color:var(--r);text-decoration:underline";$("sum").append(r)});
+ S.notes=S.notes||{};const note=el("textarea"),mk=key(view);note.rows=2;note.value=S.notes[mk]||"";note.placeholder="Nota del mese (es. trasferta, regali)";note.setAttribute("aria-label","Nota del mese");
+ note.style.cssText="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid var(--y);border-radius:8px;padding:8px";
+ note.onchange=()=>{S.notes[mk]=note.value;save()};$("sum").append(note);
  const act=S.trips.find(t=>today>=t.a&&today<=t.b);if(act&&!$("msg").textContent)$("msg").textContent="Viaggio "+act.n+" in corso: le spese vanno nel viaggio.";}
 document.querySelectorAll("#filt button").forEach(b=>b.onclick=()=>{pf=b.dataset.p;draw()});
 $("padd").onclick=()=>{const n=$("pn").value.trim(),v=num($("pv").value),t=$("pt").value,p=$("pp").value;
