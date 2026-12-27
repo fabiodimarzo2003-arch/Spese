@@ -129,8 +129,17 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
 <h2>Andamento del mese</h2><div class="box"><small id="max"></small><div id="chart" role="img" style="display:flex;align-items:flex-end;gap:2px;height:100px"></div><div class="row"><small>1</small><small id="last"></small></div></div>
 <h2>Per categoria</h2><div class="box" id="cats"></div>
-<h2>Spese</h2><div id="list"></div>
+<h2>Spese</h2><div class="row" id="filt"><button class="alt" data-p="">Tutte</button><button class="alt" data-p="Carta">Carta</button><button class="alt" data-p="Contanti">Contanti</button><b id="ftot"></b></div><div id="list"></div>
+<h2>Anticipi e prefissate</h2><div class="box"><input id="pn" placeholder="Nome" aria-label="Nome" style="width:100%">
+<div class="row"><input id="pv" inputmode="decimal" placeholder="€" aria-label="Importo" size="5"><select id="pt" aria-label="Tipo"><option value="pre">Prefissata</option><option value="ant">Anticipo</option></select><select id="pp" aria-label="Pagamento"><option>Carta</option><option>Contanti</option></select></div>
+<button class="alt" id="padd">Aggiungi</button><small id="pmsg"></small><div id="plist"></div></div>
+<h2>Viaggi</h2><div class="box"><small>Tra le due date le spese vanno nel viaggio, e dal budget si toglie la quota di quei giorni.</small>
+<input id="vn" placeholder="Nome del viaggio" aria-label="Nome del viaggio" style="width:100%">
+<div class="row"><label for="va">Inizio</label><input id="va" type="date"></div><div class="row"><label for="vb">Fine</label><input id="vb" type="date"></div>
+<div class="row"><label for="vq">Budget viaggio € (facoltativo)</label><input id="vq" inputmode="decimal" size="6"></div>
+<button class="alt" id="vadd">Aggiungi viaggio</button><small id="vmsg"></small><div id="vlist"></div></div>
 <h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
+<h2>Riepilogo del mese</h2><div class="box" id="sum"></div>
 <h2>Impostazioni</h2><div class="box">
 <div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option><option value="bosco">Verde bosco</option><option value="grafite">Grafite</option><option value="prugna">Prugna</option><option value="chiaro">Chiaro</option><option value="auto">Tema del periodo (automatico)</option></select></div>
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
@@ -151,7 +160,12 @@ const save=()=>{setTimeout(()=>cloud(),3000);try{localStorage.setItem(K,JSON.str
 const eur=n=>n.toLocaleString("it-IT",{maximumFractionDigits:2})+" €";
 const num=s=>Math.max(0,parseFloat(String(s).replace(",","."))||0);
 // Quota della settimana: ogni giorno vale il budget mensile diviso i giorni del suo mese
-function weekQuota(mon){let q=0;for(let i=0;i<7;i++){const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);q+=S.base/new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}return Math.floor(q+1e-9)}
+function weekQuota(mon){let q=0;for(let i=0;i<7;i++){const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);if(!away(d))q+=S.base/new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}return Math.floor(q+1e-9)}
+const iso=d=>key(d)+"-"+String(d.getDate()).padStart(2,"0");
+const away=d=>(S.trips||[]).some(t=>iso(d)>=t.a&&iso(d)<=t.b);
+const tot$=a=>a.reduce((s,i)=>s+Math.round(i.v*100),0)/100;
+const stamp=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString();
+function awayCut(y,m){const n=new Date(y,m+1,0).getDate();let c=0;for(let d=1;d<=n;d++)if(away(new Date(y,m,d)))c++;return Math.floor(S.base*c/n+1e-9)}
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 let view=new Date();view.setDate(1);
 function guess(n){const w=n.toLowerCase().split(/\s+/);
@@ -190,7 +204,7 @@ function draw(){
  S.items.forEach(i=>{if(i.c==="Fuori budget")i.c="Extra"});for(const k in S.learn)if(S.learn[k]==="Fuori budget")delete S.learn[k];
  addFixed();
  const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.reduce((a,i)=>a+Math.round(i.v*100),0)/100;
- const tot=S.base+items.filter(i=>i.f).reduce((a,i)=>a+Math.round(i.v*100),0)/100+(S.extra[m]||0),left=Math.round((tot-spent)*100)/100,now=new Date();
+ const tot=S.base+items.filter(i=>i.f).reduce((a,i)=>a+Math.round(i.v*100),0)/100+(S.extra[m]||0)-awayCut(view.getFullYear(),view.getMonth()),left=Math.round((tot-spent)*100)/100,now=new Date();
  $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
  $("left").textContent=eur(left);$("left").className="big"+(left<0?" neg":"");
  $("bar").value=tot?Math.min(1,spent/tot):0;$("spent").textContent=eur(spent);$("budget").textContent=eur(tot);
@@ -202,17 +216,19 @@ function draw(){
  $("weekly").value=cur?weekQuota(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7)):Math.floor(S.base*7/new Date(view.getFullYear(),view.getMonth()+1,0).getDate()+1e-9);
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
  $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(items.filter(i=>i.c===c).reduce((a,i)=>a+i.v,0))))));
- $("list").replaceChildren(...items.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(i=>{
+ const shown=items.filter(i=>!pf||i.p===pf);$("ftot").textContent=eur(tot$(shown));document.querySelectorAll("#filt button").forEach(b=>{const on=b.dataset.p===pf;b.setAttribute("aria-pressed",on);b.style.borderColor=on?"var(--y)":""});
+ $("list").replaceChildren(...shown.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(i=>{
   const box=el("div",null,"item"),s=el("select"),x=el("button","Elimina","alt");
   Object.keys(CATS).forEach(c=>s.add(new Option(c,c,false,c===i.c)));
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b",eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
+  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p+" · si gestisce in Anticipi e prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
- items.filter(i=>!i.f).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
+ items.filter(i=>!i.f&&i.v>0).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
  $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
  $("max").textContent=mx?"Giorno più alto: "+eur(mx):"Nessuna spesa in questo mese";$("last").textContent=nd;$("chart").setAttribute("aria-label","Spese per giorno, totale "+eur(spent));
  const since=S.bk||(S.items[0]&&Date.parse(S.items[0].d));$("remind").hidden=!(S.items.length&&Date.now()-since>30*864e5);
+ extras(items,spent,left,inc);
  if(!items.length)$("list").append(el("small","Ancora nessuna spesa. Scrivi la prima qui sopra."));
 }
 $("f").onsubmit=e=>{e.preventDefault();
@@ -224,11 +240,11 @@ $("f").onsubmit=e=>{e.preventDefault();
  const a=$("t").value.trim().match(/^(.*?)\s+(\d+(?:[.,]\d{1,2})?)\s*€?$/);
  if(!a||!num(a[2])){$("msg").textContent="Scrivi il nome e poi l’importo, es. pizza 10";return}
  const n=a[1],v=num(a[2]),c=guess(n);
- S.items.push({n,v,c,p:$("pay").value,d:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString()});
- last=S.items[S.items.length-1];$("undo").hidden=false;view=new Date();view.setDate(1);$("msg").textContent=n+", "+eur(v)+" in "+c;$("t").value="";save();draw()};
+ const trip=(S.trips||[]).find(t=>away(new Date())&&iso(new Date())>=t.a&&iso(new Date())<=t.b);
+ last={n,v,c,p:$("pay").value,d:stamp()};(trip?trip.items:S.items).push(last);$("undo").hidden=false;view=new Date();view.setDate(1);$("msg").textContent=n+", "+eur(v)+(trip?" nel viaggio "+trip.n:" in "+c);$("t").value="";save();draw()};
 let last=null;
 $("undo").textContent="Annulla ultimo inserimento";
-$("undo").onclick=()=>{const a=S.inc.includes(last)?S.inc:S.items,k=a.indexOf(last);if(k>-1){a.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
+$("undo").onclick=()=>{const a=[S.inc,S.items,...(S.trips||[]).map(t=>t.items)].find(x=>x.includes(last))||[],k=a.indexOf(last);if(k>-1){a.splice(k,1);$("msg").textContent="Annullata: "+last.n;save();draw()}$("undo").hidden=true};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("theme").onchange=e=>{S.theme=e.target.value;save();draw()};
@@ -242,11 +258,47 @@ $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const d=readBackup(JSON.parse(await e.target.files[0].text()));S=d;save();draw();$("msg").textContent="Backup ripristinato"}catch(x){$("msg").textContent="File non valido"}e.target.value=""};
 // Controlla un backup da file e completa i campi mancanti; se è rovinato lo rifiuta
 function readBackup(d){const ok=a=>Array.isArray(a)&&a.every(i=>i&&typeof i.n==="string"&&typeof i.d==="string"&&Number.isFinite(i.v));
- if(!d||!ok(d.items)||(d.inc&&!ok(d.inc)))throw 0;
+ if(!d||!ok(d.items)||(d.inc&&!ok(d.inc))||(d.trips&&!d.trips.every(t=>t&&t.a&&t.b&&ok(t.items)))||(d.plan&&!Array.isArray(d.plan)))throw 0;
  const r=Object.assign({weekly:40},d);
- if(!Number.isFinite(r.base))r.base=200;r.extra=r.extra||{};r.learn=r.learn||{};r.inc=r.inc||[];
+ if(!Number.isFinite(r.base))r.base=200;r.extra=r.extra||{};r.learn=r.learn||{};r.inc=r.inc||[];r.plan=r.plan||[];r.trips=r.trips||[];
  if(!r.fixed){r.fixed={};r.items.forEach(i=>{if(i.f)r.fixed[i.d.slice(0,7)]=1})}
  return r}
+let pf="";
+function ask(label,go){const b=el("button",label,"alt");b.onclick=()=>{if(b.textContent!=="Confermi?"){b.textContent="Confermi?";return}go()};return b}
+const done=()=>{save();draw()};
+const unlink=(id,r)=>{S.items=S.items.filter(i=>!(i.pl===id&&(r===undefined||!!i.r===r)))};
+function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
+ $("plist").replaceChildren(...S.plan.filter(q=>!q.done||q.done.startsWith(key(view))).map(q=>{
+  const box=el("div",null,"item"),lab=el("label",q.t==="pre"?"Pagata ":"Restituito "),c=el("input");c.type="checkbox";c.setAttribute("role","switch");c.setAttribute("switch","");c.checked=!!q.done;lab.append(c);
+  c.onchange=()=>{const pre=q.t==="pre";q.done=c.checked?stamp():null;
+   if(c.checked)S.items.push({n:pre?q.n:"Reso: "+q.n,v:pre?q.v:-q.v,c:pre?guess(q.n):"Extra",p:q.p,d:q.done,pl:q.id,r:!pre});else unlink(q.id,!pre);done()};
+  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()})));return box}));
+ const today=iso(new Date()),day=s=>s.split("-").reverse().join("/");
+ $("vlist").replaceChildren(...S.trips.slice().reverse().map(t=>{const box=el("div",null,"item"),s=tot$(t.items);
+  box.append(row(el("span",t.n+(today>=t.a&&today<=t.b?" (in corso)":"")),el("b",eur(s))),el("small",day(t.a)+" - "+day(t.b)));
+  if(t.bud)box.append(row(el("span","Ti restano per il viaggio"),el("b",eur(Math.round((t.bud-s)*100)/100))));
+  Object.keys(CATS).forEach(c=>{const v=tot$(t.items.filter(i=>i.c===c));if(v)box.append(row(el("small",c),el("small",eur(v))))});
+  t.items.forEach(i=>box.append(row(el("small",i.n+", "+eur(i.v)+", "+i.p),ask("Togli",()=>{t.items.splice(t.items.indexOf(i),1);done()}))));
+  [["a","Inizio"],["b","Fine"]].forEach(([k,l])=>{const x=el("input");x.type="date";x.value=t[k];x.setAttribute("aria-label",l+" "+t.n);
+   x.onchange=()=>{const n=Object.assign({},t,{[k]:x.value});if(x.value&&n.a<=n.b)t[k]=x.value;done()};box.append(row(el("small",l),x))});
+  if(today>=t.a&&today<t.b)box.append(ask("Termina oggi",()=>{t.b=today;done()}));
+  box.append(ask("Elimina viaggio",()=>{S.items.push(...t.items);S.trips.splice(S.trips.indexOf(t),1);done()}),el("small"," Le sue spese tornano nel mese."));return box}));
+ const pm=new Date(view.getFullYear(),view.getMonth()-1,1),prev=tot$(S.items.filter(i=>i.d.startsWith(key(pm))));
+ const real=items.filter(i=>!i.f&&i.v>0&&!S.plan.some(q=>q.id===i.pl&&q.t==="ant")),big=real.slice().sort((a,b)=>b.v-a.v)[0];
+ const top=Object.keys(CATS).map(c=>[c,tot$(real.filter(i=>i.c===c))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const pc=prev>0?Math.round((spent-prev)/prev*100):null,line=(a,b)=>row(el("span",a),el("b",b));
+ $("sum").replaceChildren(line("Speso"+(key(view)===key(new Date())?" finora":""),eur(spent)),line("Saldo del mese",eur(left)),line("Entrate extra",eur(tot$(inc))),
+  line("Spesa più alta",big?big.n+", "+eur(big.v):"nessuna"),...top.map((x,i)=>line((i+1)+". "+x[0],eur(x[1]))),
+  line("Rispetto al mese prima",pc===null?"nessun dato":pc===0?"uguale":Math.abs(pc)+"% in "+(pc>0?"più":"meno")));
+ const act=S.trips.find(t=>today>=t.a&&today<=t.b);if(act&&!$("msg").textContent)$("msg").textContent="Viaggio "+act.n+" in corso: le spese vanno nel viaggio.";}
+document.querySelectorAll("#filt button").forEach(b=>b.onclick=()=>{pf=b.dataset.p;draw()});
+$("padd").onclick=()=>{const n=$("pn").value.trim(),v=num($("pv").value),t=$("pt").value,p=$("pp").value;
+ if(!n||!v){$("pmsg").textContent=" Scrivi nome e importo.";return}
+ const id=Date.now()+Math.random();S.plan.push({id,n,v,t,p,done:null});if(t==="ant")S.items.push({n:"Anticipo: "+n,v,c:"Extra",p,d:stamp(),pl:id});
+ $("pn").value=$("pv").value=$("pmsg").textContent="";done()};
+$("vadd").onclick=()=>{const n=$("vn").value.trim(),a=$("va").value,b=$("vb").value;
+ if(!n||!a||!b||b<a){$("vmsg").textContent=" Scrivi nome, inizio e fine (la fine non può precedere l’inizio).";return}
+ S.trips.push({n,a,b,bud:num($("vq").value),items:[]});$("vn").value=$("va").value=$("vb").value=$("vq").value=$("vmsg").textContent="";done()};
 let lm=key(new Date());
 const roll=()=>{const k=key(new Date());if(k===lm)return false;lm=k;view=new Date();view.setDate(1);draw();return true};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!roll())draw()});
@@ -261,13 +313,13 @@ async function remote(){const r=await api();if(r.status===404)return null;if(!r.
  return{sha:j.sha,data:JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,"")))))}}
 const err=e=>say(e===401||e===403?"Token non valido, scaduto o senza permesso di scrittura.":e===404?"Repository spese-backup non trovato dal token.":"Backup non riuscito, riprovo più tardi.");
 async function cloud(){if(!G.t||!G.ok||busy)return;const b=body();if(b===G.last){say("Backup aggiornato al "+G.when);return}
- if(!S.items.some(i=>!i.f)&&!(S.inc||[]).length&&!G.last)return;busy=true;
+ if(!S.items.some(i=>!i.f)&&!(S.inc||[]).length&&!(S.plan||[]).length&&!(S.trips||[]).length&&!G.last)return;busy=true;
  try{const old=await remote(),r=await api({method:"PUT",body:JSON.stringify({message:"backup",content:btoa(unescape(encodeURIComponent(b))),sha:old?old.sha:undefined})});
   if(!r.ok)throw r.status;G.last=b;G.when=new Date().toLocaleString("it-IT");gsave();S.bk=Date.now();localStorage.setItem(K,JSON.stringify(S));$("remind").hidden=true;say("Backup aggiornato al "+G.when);busy=false;if(body()!==b)cloud()}
  catch(e){busy=false;err(e)}}
 $("link").onclick=async()=>{const t=$("tok").value.trim();if(!t)return;G={t};say("Controllo…");
- try{const old=await remote(),have=new Set(S.items.concat(S.inc||[]).map(i=>i.d+i.n));
-  G.ok=!old||old.data.items.concat(old.data.inc||[]).every(i=>i.f||have.has(i.d+i.n));gsave();$("tok").value="";
+ try{const old=await remote(),all=x=>x.items.concat(x.inc||[],...(x.trips||[]).map(t=>t.items),(x.plan||[]).map(q=>({n:q.n,d:"p"+q.id}))),have=new Set(all(S).map(i=>i.d+i.n));
+  G.ok=!old||all(old.data).every(i=>i.f||have.has(i.d+i.n));gsave();$("tok").value="";
   if(G.ok){say("Collegato.");cloud()}else say("Nel cloud ci sono spese che qui mancano: tocca Ripristina dal cloud.")}
  catch(e){G={};err(e)}};
 $("cres").onclick=async()=>{const x=$("cres");if(!G.t){say("Prima collega il token.");return}
