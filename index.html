@@ -121,7 +121,7 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
 <progress id="bar" max="1"></progress>
 <div class="row"><span>Speso</span><b id="spent" style="color:var(--r)"></b></div>
-<div class="row"><span>Abbonamenti (a parte)</span><b id="subs"></b></div>
+<div class="row"><span>Abbonamenti</span><b id="subs"></b></div>
 <div class="row"><span>Budget</span><b id="budget"></b></div>
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
@@ -130,17 +130,18 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
 <h2>Andamento del mese</h2><div class="box"><small id="max"></small><div id="chart" role="img" style="display:flex;align-items:flex-end;gap:2px;height:100px"></div><div class="row"><small>1</small><small id="last"></small></div></div>
-<h2>Per categoria</h2><div class="box" id="cats"></div>
-<h2>Spese</h2><div class="row" id="filt"><button class="alt" data-p="">Tutte</button><button class="alt" data-p="Carta">Carta</button><button class="alt" data-p="Contanti">Contanti</button><b id="ftot"></b></div><div id="list"></div>
-<h2>Anticipi e prefissate</h2><div class="box"><input id="pn" placeholder="Nome" aria-label="Nome" style="width:100%">
+<h2>Note</h2><div class="box" id="notes" style="font-style:italic;padding-top:8px;padding-bottom:8px"></div>
+<h2>Anticipi e spese prefissate</h2><div class="box"><input id="pn" placeholder="Nome" aria-label="Nome" style="width:100%">
 <div class="row"><input id="pv" inputmode="decimal" placeholder="€" aria-label="Importo" size="5"><select id="pt" aria-label="Tipo"><option value="pre">Prefissata</option><option value="ant">Anticipo</option></select><select id="pp" aria-label="Pagamento"><option>Carta</option><option>Contanti</option></select></div>
 <button class="alt" id="padd">Aggiungi</button><small id="pmsg"></small><div id="plist"></div></div>
+<h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
+<h2>Spese</h2><div class="row" id="filt"><button class="alt" data-p="">Tutte</button><button class="alt" data-p="Carta">Carta</button><button class="alt" data-p="Contanti">Contanti</button></div><div style="text-align:center;margin:10px 0"><span>Totale</span><b id="ftot" style="display:block;font-size:2.4rem;color:var(--r)"></b></div><div id="list"></div>
+<h2>Per categoria</h2><div class="box" id="cats"></div>
 <h2>Viaggi</h2><div class="box"><small>Tra le due date le spese vanno nel viaggio, e dal budget si toglie la quota di quei giorni.</small>
 <input id="vn" placeholder="Nome del viaggio" aria-label="Nome del viaggio" style="width:100%">
 <div class="row"><label for="va">Inizio</label><input id="va" type="date"></div><div class="row"><label for="vb">Fine</label><input id="vb" type="date"></div>
-<div class="row"><label for="vq">Budget viaggio € (facoltativo)</label><input id="vq" inputmode="decimal" size="6"></div>
+<div class="row"><label for="vq">Budget viaggio €</label><input id="vq" inputmode="decimal" size="6"></div>
 <button class="alt" id="vadd">Aggiungi viaggio</button><small id="vmsg"></small><div id="vlist"></div></div>
-<h2>Entrate extra</h2><div class="box"><div class="row"><span>Ricevuti questo mese</span><b id="intot" style="color:var(--g)"></b></div><div id="inlist"></div><small>Non cambiano il budget.</small></div>
 <h2>Riepilogo del mese</h2><div class="box" id="sum"></div>
 <h2>Impostazioni</h2><div class="box">
 <div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option><option value="bosco">Verde bosco</option><option value="grafite">Grafite</option><option value="prugna">Prugna</option><option value="chiaro">Chiaro</option><option value="auto">Tema del periodo (automatico)</option></select></div>
@@ -154,7 +155,7 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div class="row"><button class="alt" id="link">Collega</button><button class="alt" id="cres">Ripristina dal cloud</button></div>
 <small id="cst" role="status"></small></div>
 <script>
-const CATS={"Uscite":"mcdonald mcdonald's mc uci sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"famila iper spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping e regali":"regalo amazon temu aliexpress libro","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Viaggi":"volo aereo ryanair easyjet booking hotel b&b viaggio","Trasporti":"esso eni gpl benzina carburante easypark atm gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"tedi brico leroy casa lampadina detersivo batterie barbiere parrucchiere","Salute":"farmacia medicine visita ticket dentista integratori","Sport":"palestra calcetto padel piscina proteine creatina","Abbonamenti":"abbonamento onedrive spotify netflix prime disney icloud","Extra":""};
+const CATS={"Uscite":"mcdonald mcdonald's mc uci sushi pizza pub burger panino drink birra cocktail cinema cinese kebab bar caffe caffè gelato ristorante cena pranzo aperitivo sala bowling colazione","Supermercato":"famila iper spesa supermercato conad coop lidl eurospin md acqua latte pane snack","Shopping":"amazon temu aliexpress libro","Regali":"regalo regali","Vestiti":"maglia maglietta felpa jeans pantaloni scarpe giacca giubbotto vestito camicia calzini cappello cintura shein zara","Elettronica":"videogioco videogiochi gioco giochi controller joystick ps4 ps5 nintendo steam musica cd vinile cuffie auricolari cavo caricatore powerbank mouse tastiera telefono","Viaggi":"volo aereo ryanair easyjet booking hotel b&b viaggio","Trasporti":"esso eni gpl benzina carburante easypark atm gpl benzina carburante parcheggio treno bus autostrada taxi casello","Casa e vari":"tedi brico leroy casa lampadina detersivo batterie barbiere parrucchiere","Salute":"farmacia medicine visita ticket dentista integratori","Sport":"palestra calcetto padel piscina proteine creatina","Abbonamenti":"abbonamento onedrive spotify netflix prime disney icloud","Extra":""};
 const K="spese-v1",$=i=>document.getElementById(i);
 let S={base:200,weekly:40,extra:{},items:[],learn:{}};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
@@ -170,14 +171,38 @@ const stamp=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 function awayCut(y,m){const n=new Date(y,m+1,0).getDate();let c=0;for(let d=1;d<=n;d++)if(away(new Date(y,m,d)))c++;return Math.floor(S.base*c/n+1e-9)}
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 let view=new Date();view.setDate(1);
-function guess(n){const w=n.toLowerCase().split(/\s+/);
+const VOC={"Uscite":"mcdonalds burgerking subway domino_s dominos pizza_hut roadhouse old_wild_west la_piadineria rossopomodoro fratelli_la_bufala sorbillo spontini alice_pizza pizzium berbere autogrill chef_express america_graffiti lowengrube doppio_malto burgez flower_burger five_guys popeyes wagamama temakinho sushiko eataly signorvino panino_giusto grom venchi la_romana yogurteria pizzicheria rosticceria friggitoria hamburgeria braceria steakhouse griglieria creperia cornetteria caffetteria enoteca birreria tavola_calda fast_food all_you_can_eat just_eat glovo deliveroo asporto delivery pasto mangiare merenda brunch spuntino pranzetto cenetta carbonara amatriciana lasagne arrosticini tagliata frittura crepes waffle tiramisu granita frappe milkshake smoothie cocktails amaro shot tacos burrito nachos ravioli_cinesi giapponese messicano indiano thailandese greco burger_king mc_donald kfc old_wild_west starbucks roadhouse poke_house trattoria osteria pasticceria cornetto brioche cappuccino spritz vino aperol pizzeria paninoteca piadina hamburger poke ramen gelateria pub discoteca disco concerto teatro museo mostra biliardo kart escape luna park stadio partita biglietto tabacchi sigarette",
+"Supermercato":"eurospar interspar iperal ipercoop unes pam tigros bennet dok sole_365 piccolo market minimarket alimentari mozzarella latticini burro farina passata pelati tonno scatolame legumi fagioli insalata pomodori patate cipolle mele banane arance surgelato merendine patatine cracker grissini marmellata nutella miele aceto succo bibite coca_cola fanta tovaglioli pellicola alluminio carrefour esselunga despar sigma crai penny aldi todis deco pasta riso olio sale zucchero caffè_in_capsule capsule cialde uova carne pollo pesce verdura frutta biscotti cereali yogurt formaggio salumi surgelati alimentari panificio panettiere macellaio macelleria fruttivendolo pescheria",
+"Shopping":"shopping negozio centro_commerciale outlet zalando shein_accessori action tiger flying_tiger maisons_du_monde acquisto acquisti accessorio portafoglio portachiavi custodia cover pellicola_telefono poster quadro cornice candela tazza borraccia ombrello gadget collezione carte_pokemon lego modellino feltrinelli mondadori sephora douglas trucco cosmetici crema fiori profumo gioiello bracciale collana anello orologio shein_casa zalando_privè ebay vinted ikea_regalo giocattolo peluche fumetto manga cartoleria penna quaderno",
+"Vestiti":"timberland puma levis levi_s diesel_jeans gucci converse vans new_balance stone_island lacoste tommy_hilfiger calvin_klein moncler north_face carhartt jordan asics foot_locker tshirt maglione pullover gonna abito sneakers stivali sandali ciabatte intimo mutande boxer pigiama sciarpa guanti borsa zaino occhiali hm ovs primark pull bershka nike adidas decathlon_abbigliamento",
+"Elettronica":"compressore compressore_elettrico elettrico_usb videocamera fotocamera drone smartwatch console dualsense ghost_of_tsushima ghost_of_yotei god_of_war the_last_of_us spider_man gta grand_theft_auto red_dead_redemption elden_ring fifa ea_fc call_of_duty assassin_s_creed horizon_forbidden_west uncharted zelda super_mario mario_kart pokemon minecraft fortnite hogwarts_legacy cyberpunk the_witcher resident_evil final_fantasy gran_turismo cuffie auricolari airpods caricatore caricabatterie cavo adattatore powerbank mouse tastiera monitor telefono iphone smartphone tablet ipad computer pc stampante cartucce usb hard disk ssd scheda pila pile batteria playstation xbox switch mediaworld unieuro euronics",
+"Viaggi":"volo aereo ryanair easyjet ita hotel albergo ostello airbnb booking valigia traghetto nave crociera vacanza gita escursione lido ombrellone lettino",
+"Trasporti":"benzina diesel gasolio gpl metano carburante pieno autostrada pedaggio telepass parcheggio garage taxi uber treno trenitalia italo bus autobus pullman metro tram monopattino bici meccanico gommista tagliando bollo revisione assicurazione autolavaggio lavaggio multa",
+"Casa e vari":"detersivo detergente sapone shampoo bagnoschiuma dentifricio spazzolino carta_igienica scottex ikea leroy brico ferramenta lampadina mobile tenda lenzuola asciugamano pentola padella piatti bicchieri bolletta luce gas affitto condominio barbiere parrucchiere lavanderia posta",
+"Salute":"farmacia medicine medicina farmaco tachipirina oki aspirina brufen integratori vitamine visita medico dottore dentista oculista fisioterapia analisi ticket ottico lenti cerotti",
+"Sport":"palestra piscina calcetto calcio padel tennis basket pallavolo corsa maratona scarpette racchetta pallone guanti_box proteine creatina decathlon",
+"Abbonamenti":"netflix spotify disney prime dazn sky youtube icloud onedrive google ricarica tim vodafone iliad wind fastweb abbonamento canone"};
+// minuscole, senza accenti né apostrofi; la radice ignora singolare e plurale
+const norm=s=>" "+s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()+" ";
+const radice=w=>w.length>4?w.replace(/(chi|che)$/,"c").replace(/(ghi|ghe)$/,"g").replace(/[aeio]$/,""):w;
+function lookup(n){const testo=norm(n),parole=testo.trim().split(" "),voci=[];
+ for(const c in CATS)(CATS[c]+" "+(VOC[c]||"")).split(" ").forEach(k=>k&&voci.push([norm(k.replace(/_/g," ")),c]));
+ // prima le espressioni più lunghe, poi la parola esatta, infine la radice (plurali)
+ const lunga=voci.filter(v=>v[0].trim().includes(" ")).find(v=>testo.includes(v[0]));if(lunga)return lunga[1];
+ for(const p of parole){const v=voci.find(v=>v[0]===" "+p+" ");if(v)return v[1]}
+ for(const p of parole){const v=voci.find(v=>v[0].trim().length>4&&radice(v[0].trim())===radice(p));if(v)return v[1]}
+ return "Extra"}
+function guess(n){if(/ regal[oi] /.test(norm(n)))return "Regali";const w=n.toLowerCase().split(/\s+/);
  if(S.learn[n.toLowerCase()])return S.learn[n.toLowerCase()];
  for(const x of w)if(S.learn[x])return S.learn[x];
- for(const c in CATS)if(CATS[c].split(" ").some(k=>w.includes(k)))return c;return "Extra"}
+ return lookup(n)}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function row(a,b){const r=el("div",null,"row");r.append(a,b);return r}
 S.items.forEach(i=>{if(i.c==="Abbonamenti e ricariche")i.c="Abbonamenti"});
 for(const k in S.learn)if(S.learn[k]==="Abbonamenti e ricariche")S.learn[k]="Abbonamenti";
+// vecchia categoria unica: ora "Shopping" e "Regali" sono separate
+function migra(){const nuova=i=>{if(i.c==="Shopping e regali")i.c=/regal[oi]/i.test(i.n)?"Regali":"Shopping"};
+ S.items.forEach(nuova);(S.trips||[]).forEach(t=>t.items.forEach(nuova));for(const k in S.learn)if(S.learn[k]==="Shopping e regali")S.learn[k]=/regal[oi]/i.test(k)?"Regali":"Shopping"}
 const FIX=[["OneDrive",2],["iCloud+",3]];
 function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
  FIX.forEach(([n,v])=>S.items.push({n,v,c:"Abbonamenti",p:"Carta",f:1,d:k+"-01T12:00:00.000Z"}));save()}
@@ -205,7 +230,7 @@ function draw(){
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.inc.splice(S.inc.indexOf(i),1);save();draw()};
   box.append(row(el("span",i.n),el("b","+"+eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")),x));return box}));
  S.items.forEach(i=>{if(i.c==="Fuori budget")i.c="Extra"});for(const k in S.learn)if(S.learn[k]==="Fuori budget")delete S.learn[k];
- addFixed();
+ migra();addFixed();
  const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.reduce((a,i)=>a+Math.round(i.v*100),0)/100;
  const tot=S.base+items.filter(i=>i.f).reduce((a,i)=>a+Math.round(i.v*100),0)/100+(S.extra[m]||0)-awayCut(view.getFullYear(),view.getMonth()),left=Math.round((tot-spent)*100)/100,now=new Date();
  $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
@@ -226,7 +251,7 @@ function draw(){
   Object.keys(CATS).forEach(c=>s.add(new Option(c,c,false,c===i.c)));
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p+" · si gestisce in Anticipi e prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
+  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
  items.filter(i=>!i.f&&i.v>0).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
  $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
@@ -293,20 +318,36 @@ function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
    x.onchange=()=>{const n=Object.assign({},t,{[k]:x.value});if(x.value&&n.a<=n.b)t[k]=x.value;done()};box.append(row(el("small",l),x))});
   if(today>=t.a&&today<t.b)box.append(ask("Termina oggi",()=>{t.b=today;done()}));
   box.append(ask("Elimina viaggio",()=>{S.items.push(...t.items);S.trips.splice(S.trips.indexOf(t),1);done()}),el("small"," Le sue spese tornano nel mese."));return box}));
- const pm=new Date(view.getFullYear(),view.getMonth()-1,1),prev=tot$(S.items.filter(i=>i.d.startsWith(key(pm))));
- const real=items.filter(i=>!i.f&&i.v>0&&!S.plan.some(q=>q.id===i.pl&&q.t==="ant")),big=real.slice().sort((a,b)=>b.v-a.v)[0];
- const top=Object.keys(CATS).map(c=>[c,tot$(real.filter(i=>i.c===c))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
- const pc=prev>0?Math.round((spent-prev)/prev*100):null,line=(a,b)=>row(el("span",a),el("b",b));
- $("sum").replaceChildren(line("Speso senza abbonamenti"+(key(view)===key(new Date())?" finora":""),eur(tot$(items.filter(i=>!i.f)))),line("Saldo del mese",eur(left)),line("Entrate extra",eur(tot$(inc))),
-  line("Spesa più alta",big?big.n+", "+eur(big.v):"nessuna"),...top.map((x,i)=>line((i+1)+". "+x[0],eur(x[1]))),
-  line("Rispetto al mese prima",pc===null?"nessun dato":pc===0?"uguale":Math.abs(pc)+"% in "+(pc>0?"più":"meno")));
+ // riepilogo grafico: ciambella per categoria, confronto a barre, riquadri
+ const pm=new Date(view.getFullYear(),view.getMonth()-1,1),prev=tot$(S.items.filter(i=>i.d.startsWith(key(pm))&&!i.f));
+ const real=items.filter(i=>!i.f&&i.v>0&&!S.plan.some(q=>q.id===i.pl&&q.t==="ant")),now$=tot$(items.filter(i=>!i.f)),big=real.slice().sort((a,b)=>b.v-a.v)[0];
+ const cats=Object.keys(CATS).map(c=>[c,tot$(real.filter(i=>i.c===c))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),all=tot$(real);
+ const col=["#ffc414","#3fd0ff","#ff5ca8","#8cff5a","#b18cff","#ff8a2a","#2ee6c5","#ff5252","#6f8cff","#e6e65a","#d0a070","#c0c8d0","#ffd0e8"];
+ const div=(css,...k)=>{const e=el("div");e.style.cssText=css;e.append(...k);return e},sum=$("sum");sum.replaceChildren();
+ if(all>0){let from=0;const stops=cats.map((x,i)=>{const to=from+x[1]/all*100,s=col[i%col.length]+" "+from+"% "+to+"%";from=to;return s});
+  const hole=div("position:absolute;inset:22px;border-radius:50%;background:var(--bg,#000);display:flex;flex-direction:column;align-items:center;justify-content:center",el("small","Spese"),div("font-size:1.5rem;font-weight:700",eur(all)));
+  sum.append(div("position:relative;width:180px;height:180px;margin:4px auto 12px;border-radius:50%;background:conic-gradient("+stops.join(",")+")",hole));
+  cats.forEach((x,i)=>{const dot=el("span","● ");dot.style.color=col[i%col.length];sum.append(row(div("",dot,el("span",x[0])),el("b",Math.round(x[1]/all*100)+"% · "+eur(x[1]))))})}
+ else sum.append(el("small","Nessuna spesa da mostrare in questo mese."));
+ const max=Math.max(now$,prev,1),bar=(l,v,c)=>div("margin:6px 0",row(el("small",l),el("small",eur(v))),div("height:14px;border-radius:7px;background:#8884",div("height:100%;border-radius:7px;width:"+Math.max(0,v/max*100)+"%;background:"+c)));
+ sum.append(div("margin-top:14px",bar(key(view)===key(new Date())?"Questo mese (finora)":"Questo mese",now$,"var(--y)"),bar("Mese prima",prev,"#9aa3ad")));
+ const tile=(l,v,c)=>div("flex:1 1 40%;border:1px solid #8886;border-radius:12px;padding:8px;text-align:center",el("small",l),div("font-size:1.3rem;font-weight:700;color:"+(c||"inherit"),v));
+ sum.append(div("display:flex;flex-wrap:wrap;gap:8px;margin-top:10px",tile("Saldo del mese",eur(left),left<0?"var(--r)":"var(--g)"),tile("Entrate extra",eur(tot$(inc))),tile(big?"Spesa più alta: "+big.n:"Spesa più alta",big?eur(big.v):"nessuna")));
+ const line=(a,b)=>row(el("span",a),el("b",b));
  // spese almeno 3 volte sopra la media della categoria (servono 3 spese di confronto)
  const normal=S.items.filter(i=>!i.f&&!i.pl&&i.v>0);
  real.filter(i=>!i.pl).forEach(i=>{const o=normal.filter(x=>x!==i&&x.c===i.c);if(o.length<3)return;const avg=tot$(o)/o.length;if(i.v<avg*3)return;
-  const r=line("Spesa anomala: "+i.n+" ("+Math.round(i.v/avg)+"x la media)",eur(i.v));r.style.cssText="color:var(--r);text-decoration:underline";$("sum").append(r)});
- S.notes=S.notes||{};const note=el("textarea"),mk=key(view);note.rows=2;note.value=S.notes[mk]||"";note.placeholder="Nota del mese (es. trasferta, regali)";note.setAttribute("aria-label","Nota del mese");
- note.style.cssText="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid var(--y);border-radius:8px;padding:8px";
- note.onchange=()=>{S.notes[mk]=note.value;save()};$("sum").append(note);
+  const r=line("Spesa anomala: "+i.n+" ("+Math.round(i.v/avg)+"x la media)",eur(i.v));r.style.cssText="color:var(--r);text-decoration:underline";sum.append(r)});
+ // note automatiche: compaiono solo se c'è qualcosa da dire
+ const notes=[],nw=new Date(),isCur=key(view)===key(nw),dim=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),spese=items.filter(i=>!i.f),sp$=tot$(spese),resto=Math.round(left*100)/100;
+ if(resto<0)notes.push("Hai superato il budget del mese di "+eur(-resto)+".");
+ else if(isCur&&nw.getDate()>=7&&sp$>0){const g=nw.getDate()+Math.floor(resto/(sp$/nw.getDate()));if(g<dim)notes.push("Di questo passo finisci i soldi intorno al "+g+" del mese.")}
+ const old=S.items.filter(i=>i.d.startsWith(key(pm))&&!i.f);
+ if(old.length){const up=Object.keys(CATS).map(c=>[c,Math.round((tot$(spese.filter(i=>i.c===c))-tot$(old.filter(i=>i.c===c)))*100)/100]).sort((a,b)=>b[1]-a[1])[0];if(up[1]>=10)notes.push(up[0]+": "+eur(up[1])+" più del mese prima.")}
+ let over=0,tutte=0;for(let d=new Date(view.getFullYear(),view.getMonth(),1,12);d.getMonth()===view.getMonth()&&d<=nw;d.setDate(d.getDate()+1)){if(d.getDay()!==1)continue;tutte++;
+  const fine=new Date(d);fine.setDate(d.getDate()+6);if(tot$(S.items.filter(i=>!i.f&&i.d.slice(0,10)>=iso(d)&&i.d.slice(0,10)<=iso(fine)))>weekQuota(d))over++}
+ if(over)notes.push("Settimane oltre la quota: "+over+" su "+tutte+".");
+ $("notes").replaceChildren(...(notes.length?notes:["Niente da segnalare."]).map(t=>el("div","• "+t)));
  const act=S.trips.find(t=>today>=t.a&&today<=t.b);if(act&&!$("msg").textContent)$("msg").textContent="Viaggio "+act.n+" in corso: le spese vanno nel viaggio.";}
 document.querySelectorAll("#filt button").forEach(b=>b.onclick=()=>{pf=b.dataset.p;draw()});
 $("padd").onclick=()=>{const n=$("pn").value.trim(),v=num($("pv").value),t=$("pt").value,p=$("pp").value;
