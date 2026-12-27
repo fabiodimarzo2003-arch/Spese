@@ -126,7 +126,7 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 <div class="row" id="wrow"><span>Ti restano questa settimana</span><b id="week" style="color:var(--y)"></b></div></div>
 <form id="f"><input id="t" placeholder="Es. maglietta 18" aria-label="Cosa e quanto" autocomplete="off">
 <select id="pay" hidden><option>Carta</option><option>Contanti</option><option>Entrata</option></select><div id="paybtn" role="group" aria-label="Pagamento" style="display:flex;gap:8px;width:100%;margin:8px 0"><button type="button" class="alt" data-v="Carta" style="flex:1">Carta</button><button type="button" class="alt" data-v="Contanti" style="flex:1">Contanti</button><button type="button" class="alt" data-v="Entrata" style="flex:1">Entrata</button></div><button style="width:100%">Aggiungi</button></form>
-<div id="prevc" aria-live="polite" style="font-style:italic;margin-top:4px"></div>
+<div id="prevc" aria-live="polite" style="font-style:italic;font-size:14px;margin-top:4px"></div>
 <div id="prevw" aria-live="polite" style="color:var(--y);opacity:.75;margin:4px 0"></div>
 <div id="msg" role="status"></div><button class="alt" id="undo" hidden>Annulla ultima spesa</button>
 <div id="remind" class="box" style="border-color:var(--y);margin-top:12px" hidden>Non salvi un backup da più di un mese. <button id="bknow">Salva ora</button></div>
@@ -301,7 +301,7 @@ $("f").addEventListener("submit",()=>{if(!$("t").value)$("pay").value="Carta";pa
 $("theme").addEventListener("change",paySync);
 function preview(){const out=$("prevw"),raw=$("t").value.trim(),a=raw.match(/^(.*?)\s+(\d+(?:[.,]\d{1,2})?)\s*€?$/);
  if(!a||raw.startsWith("+")||$("pay").value==="Entrata"){out.textContent="";$("prevc").textContent="";return}
- $("prevc").textContent="("+guess(a[1])+")";
+ const cu=el("u",guess(a[1]));cu.style.textUnderlineOffset="3px";$("prevc").replaceChildren("(",cu,")");
  const v=num(a[2]),r=x=>eur(Math.round((x-v)*100)/100),today=iso(new Date()),t=(S.trips||[]).find(t=>today>=t.a&&today<=t.b);
  out.textContent=t?(t.bud?"Dopo: restano per il viaggio "+r(t.bud-tot$(t.items)):"Va nel viaggio "+t.n+", mese e settimana non cambiano"):"Dopo: mese "+r(nowL)+", settimana "+r(nowW)}
 $("t").addEventListener("input",preview);$("pay").addEventListener("change",preview);
