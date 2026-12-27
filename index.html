@@ -137,7 +137,7 @@ progress{-webkit-appearance:none;appearance:none;border:0;border-radius:9px;over
 <h2>Impostazioni</h2><div class="box">
 <div class="row"><label for="theme">Tema</label><select id="theme"><option value="">Classico</option><option value="blu">Blu mezzanotte</option><option value="bordeaux">Bordeaux</option><option value="bosco">Verde bosco</option><option value="grafite">Grafite</option><option value="prugna">Prugna</option><option value="chiaro">Chiaro</option><option value="auto">Tema del periodo (automatico)</option></select></div>
 <div class="row"><label for="base">Budget mensile €</label><input id="base" inputmode="decimal" size="6"></div>
-<div class="row"><label for="weekly">Budget settimanale €</label><input id="weekly" inputmode="decimal" size="6"></div>
+<div class="row"><label for="weekly">Budget settimanale € (automatico)</label><input id="weekly" size="6" readonly></div>
 <div class="row"><label for="extra">Extra di questo mese €</label><input id="extra" inputmode="decimal" size="6"></div>
 <div class="row"><button class="alt" id="exp">Salva backup</button><button class="alt" id="imp">Ripristina backup</button></div>
 <input type="file" id="file" accept=".json" hidden></div>
@@ -153,6 +153,8 @@ try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
 const save=()=>{setTimeout(()=>cloud(),3000);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$("msg").textContent="Salvataggio non riuscito: fai un backup."}};
 const eur=n=>n.toLocaleString("it-IT",{maximumFractionDigits:2})+" €";
 const num=s=>Math.max(0,parseFloat(String(s).replace(",","."))||0);
+// Quota della settimana: ogni giorno vale il budget mensile diviso i giorni del suo mese
+function weekQuota(mon){let q=0;for(let i=0;i<7;i++){const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);q+=S.base/new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}return Math.floor(q+1e-9)}
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 let view=new Date();view.setDate(1);
 function guess(n){const w=n.toLowerCase().split(/\s+/);
@@ -199,8 +201,8 @@ function draw(){
  if(cur){const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
   const day=d=>key(d)+"-"+String(d.getDate()).padStart(2,"0");
   const used=S.items.filter(i=>!i.f&&i.d.slice(0,10)>=day(mon)&&i.d.slice(0,10)<=day(sun)).reduce((a,i)=>a+Math.round(i.v*100),0)/100;
-  const w=Math.round((S.weekly-used)*100)/100;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
- $("weekly").value=S.weekly;
+  const w=Math.round((weekQuota(mon)-used)*100)/100;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
+ $("weekly").value=cur?weekQuota(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7)):Math.floor(S.base*7/new Date(view.getFullYear(),view.getMonth()+1,0).getDate()+1e-9);
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
  $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(items.filter(i=>i.c===c).reduce((a,i)=>a+i.v,0))))));
  $("list").replaceChildren(...items.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(i=>{
@@ -234,7 +236,6 @@ $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);draw()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
 $("theme").onchange=e=>{S.theme=e.target.value;save();draw()};
 $("base").onchange=e=>{S.base=num(e.target.value);save();draw()};
-$("weekly").onchange=e=>{S.weekly=num(e.target.value);save();draw()};
 $("extra").onchange=e=>{S.extra[key(view)]=num(e.target.value);save();draw()};
 $("exp").onclick=async()=>{const f=new File([JSON.stringify(S)],"backup-spese.json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});S.bk=Date.now();save();draw()}catch(e){}return}
