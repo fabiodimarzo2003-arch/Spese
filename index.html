@@ -232,7 +232,10 @@ function row(a,b){const r=el("div",null,"row");r.append(a,b);return r}
 S.items.forEach(i=>{if(i.c==="Abbonamenti e ricariche")i.c="Abbonamenti"});
 for(const k in S.learn)if(S.learn[k]==="Abbonamenti e ricariche")S.learn[k]="Abbonamenti";
 // vecchia categoria unica: ora "Shopping" e "Regali" sono separate
-function migra(){const nuova=i=>{if(i.c==="Shopping e regali")i.c=/regal[oi]/i.test(i.n)?"Regali":"Shopping"};
+function migra(){(S.plan||[]).filter(q=>q.t==="ant"&&q.done).forEach(q=>{
+ if(!S.items.some(i=>i.pl===q.id&&!i.r))S.items.push({n:"Anticipo: "+q.n,v:q.v,c:"Extra",p:q.p,d:nato(q),pl:q.id});
+ const r=S.items.find(i=>i.pl===q.id&&i.r);if(!r)S.items.push(reso(q,q.done));else if(!r.rd){const n=reso(q,r.d);r.d=n.d;r.rd=n.rd}});
+ const nuova=i=>{if(i.c==="Shopping e regali")i.c=/regal[oi]/i.test(i.n)?"Regali":"Shopping"};
  S.items.forEach(nuova);(S.trips||[]).forEach(t=>t.items.forEach(nuova));for(const k in S.learn)if(S.learn[k]==="Shopping e regali")S.learn[k]=/regal[oi]/i.test(k)?"Regali":"Shopping"}
 const FIX=[["OneDrive",2],["iCloud+",3]];
 function addFixed(){const k=key(new Date());S.fixed=S.fixed||{};if(S.fixed[k])return;S.fixed[k]=1;
@@ -282,9 +285,9 @@ function draw(){
   Object.keys(CATS).forEach(c=>s.add(new Option(c,c,false,c===i.c)));
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p),s),x);return box}));
+  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.rd||i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.rd||i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p),s),x);return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
- items.filter(i=>!i.f&&i.v>0).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
+ items.filter(i=>!i.f&&i.v>0&&!(S.plan||[]).some(q=>q.id===i.pl&&q.t==="ant"&&q.done)).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
  $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
  $("max").textContent=mx?"Giorno più alto: "+eur(mx):"Nessuna spesa in questo mese";$("last").textContent=nd;$("chart").setAttribute("aria-label","Spese per giorno, totale "+eur(spent));
  const since=S.bk||(S.items[0]&&Date.parse(S.items[0].d));$("remind").hidden=!(S.items.length&&Date.now()-since>30*864e5);
@@ -338,15 +341,20 @@ function preview(){const out=$("prevw"),raw=$("t").value.trim(),a=raw.match(/^(.
  out.textContent=t?(t.bud?"Dopo: restano per il viaggio "+r(t.bud-tot$(t.items)):"Va nel viaggio "+t.n+", mese e settimana non cambiano"):"Dopo: mese "+r(nowL)+", settimana "+r(nowW)}
 $("t").addEventListener("input",preview);$("pay").addEventListener("change",preview);
 $("f").addEventListener("submit",preview);$("undo").addEventListener("click",preview);
-function ask(label,go){const b=el("button",label,"alt");b.onclick=()=>{if(b.textContent!=="Confermi?"){b.textContent="Confermi?";return}go()};return b}
+function ask(label,go,conf="Confermi?"){const b=el("button",label,"alt");b.onclick=()=>{if(b.textContent!==conf){b.textContent=conf;return}go()};return b}
 const done=()=>{save();draw()};
+const nato=q=>new Date(q.id-new Date(q.id).getTimezoneOffset()*6e4).toISOString();
+// il reso conta nel mese dell’anticipo (d); rd è il giorno in cui i soldi sono rientrati
+const reso=(q,quando)=>{const a=S.items.find(i=>i.pl===q.id&&!i.r);return{n:"Reso: "+q.n,v:-q.v,c:"Extra",p:q.p,d:a?a.d:nato(q),rd:quando,pl:q.id,r:true}};
 const unlink=(id,r)=>{S.items=S.items.filter(i=>!(i.pl===id&&(r===undefined||!!i.r===r)))};
 function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
- $("plist").replaceChildren(...S.plan.filter(q=>!q.done||q.done.startsWith(key(view))).map(q=>{
+ $("plist").replaceChildren(...S.plan.filter(q=>!q.done||q.done.startsWith(key(view))||nato(q).startsWith(key(view))).map(q=>{
   const box=el("div",null,"item"),lab=el("label",q.t==="pre"?"Pagata ":"Restituito "),c=el("input");c.type="checkbox";c.setAttribute("role","switch");c.setAttribute("switch","");c.checked=!!q.done;lab.append(c);
   c.onchange=()=>{const pre=q.t==="pre";q.done=c.checked?stamp():null;
-   if(c.checked)S.items.push({n:pre?q.n:"Reso: "+q.n,v:pre?q.v:-q.v,c:pre?guess(q.n):"Extra",p:q.p,d:q.done,pl:q.id,r:!pre});else unlink(q.id,!pre);done()};
-  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()})));return box}));
+   // prefissata: la spesa entra quando è pagata. Anticipo: restituito = tolto dal mese in cui è stato fatto
+   if(pre){if(c.checked)S.items.push({n:q.n,v:q.v,c:guess(q.n),p:q.p,d:q.done,pl:q.id,r:false});else unlink(q.id)}
+   else if(c.checked)S.items.push(reso(q,q.done));else unlink(q.id,true);done()};
+  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()},q.t==="pre"&&q.done?"Elimini anche la spesa?":"Confermi?")));return box}));
  const today=iso(new Date()),day=s=>s.split("-").reverse().join("/");
  $("vlist").replaceChildren(...S.trips.slice().reverse().map(t=>{const box=el("div",null,"item"),s=tot$(t.items);
   box.append(row(el("span",t.n+(today>=t.a&&today<=t.b?" (in corso)":"")),el("b",eur(s))),el("small",day(t.a)+" - "+day(t.b)));
