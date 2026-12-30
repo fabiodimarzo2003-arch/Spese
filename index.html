@@ -259,7 +259,7 @@ function draw(){
  $("intot").textContent=eur(inc.reduce((a,i)=>a+Math.round(i.v*100),0)/100);
  $("inlist").replaceChildren(...inc.slice().reverse().map(i=>{const box=el("div",null,"item"),x=el("button","Elimina","alt");
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.inc.splice(S.inc.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b","+"+eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT")),x));return box}));
+  box.append(row(el("span",i.n),el("b","+"+eur(i.v))),row(el("small",new Date(i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})),x));return box}));
  S.items.forEach(i=>{if(i.c==="Fuori budget")i.c="Extra"});for(const k in S.learn)if(S.learn[k]==="Fuori budget")delete S.learn[k];
  migra();addFixed();
  const m=key(view),items=S.items.filter(i=>i.d.startsWith(m)),spent=items.reduce((a,i)=>a+Math.round(i.v*100),0)/100;
@@ -282,7 +282,7 @@ function draw(){
   Object.keys(CATS).forEach(c=>s.add(new Option(c,c,false,c===i.c)));
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT")+", "+i.p),s),x);return box}));
+  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p),s),x);return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
  items.filter(i=>!i.f&&i.v>0).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
  $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
