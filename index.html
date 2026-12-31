@@ -92,6 +92,7 @@ progress::-webkit-progress-value{background:var(--y);border-radius:9px}
 :root[data-t="natale"] .box{border-width:1px}
 :root[data-t="carnevale"]{--bg:#0d0824;--box:#1d1247;--y:#ff9a1f;--b:#ff6ec7;--g:#6fe8b0}
 :root[data-t="pasqua"]{--g:#a6e88c}
+[hidden]{display:none!important}
 </style><link rel="stylesheet" href="sfondi.css"></head><body>
 <div class="row"><button class="alt" id="prev" aria-label="Mese precedente">‹</button><h2 id="month" style="margin:0"></h2><button class="alt" id="next" aria-label="Mese successivo">›</button></div>
 <div class="box" style="margin-top:10px"><small>Ti restano questo mese</small><div class="big" id="left"></div>
@@ -305,13 +306,14 @@ const nato=q=>new Date(q.id-new Date(q.id).getTimezoneOffset()*6e4).toISOString(
 const reso=(q,quando)=>{const a=S.items.find(i=>i.pl===q.id&&!i.r);return{n:"Reso: "+q.n,v:-q.v,c:"Extra",p:q.p,d:a?a.d:nato(q),rd:quando,pl:q.id,r:true}};
 const unlink=(id,r)=>{S.items=S.items.filter(i=>!(i.pl===id&&(r===undefined||!!i.r===r)))};
 function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
- $("plist").replaceChildren(...S.plan.filter(q=>!q.done||q.done.startsWith(key(view))||nato(q).startsWith(key(view))||q.m===key(view)).map(q=>{
+ const meseDi=q=>q.m||((S.items.find(i=>i.pl===q.id&&!i.r)||{}).d||nato(q)).slice(0,7);
+ $("plist").replaceChildren(...S.plan.filter(q=>meseDi(q)===key(view)).map(q=>{
   const box=el("div",null,"item"),lab=el("label",q.t==="pre"?"Pagata ":"Restituito "),c=el("input");c.type="checkbox";c.setAttribute("role","switch");c.setAttribute("switch","");c.checked=!!q.done;lab.append(c);
   c.onchange=()=>{const pre=q.t==="pre";q.done=c.checked?stamp():null;
    // prefissata: la spesa entra quando è pagata. Anticipo: restituito = tolto dal mese in cui è stato fatto
-   if(pre){if(c.checked)S.items.push({n:q.n,v:q.v,c:guess(q.n),p:q.p,d:q.done,pl:q.id,r:false});else unlink(q.id)}
+   if(pre){if(c.checked){const m=meseDi(q),altro=m!==q.done.slice(0,7);S.items.push({n:q.n,v:q.v,c:guess(q.n),p:q.p,d:altro?m+"-01T12:00:00.000Z":q.done,rd:q.done,pl:q.id,r:false})}else unlink(q.id)}
    else if(c.checked)S.items.push(reso(q,q.done));else unlink(q.id,true);done()};
-  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()},q.t==="pre"&&q.done?"Elimini anche la spesa?":"Confermi?")));return box}));
+  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),el("small","Scritto il "+nato(q).slice(0,10).split("-").reverse().join("/")),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()},q.t==="pre"&&q.done?"Elimini anche la spesa?":"Confermi?")));return box}));
  const today=iso(new Date()),day=s=>s.split("-").reverse().join("/");
  $("vlist").replaceChildren(...S.trips.slice().reverse().map(t=>{const box=el("div",null,"item"),s=tot$(t.items);
   box.append(row(el("span",t.n+(today>=t.a&&today<=t.b?" (in corso)":"")),el("b",eur(s))),el("small",day(t.a)+" - "+day(t.b)));
