@@ -235,7 +235,7 @@ function draw(){
   const w=Math.round((weekQuota(mon)-used)*100)/100;nowW=w;$("week").textContent=eur(w);$("week").style.color=w<0?"var(--r)":"var(--y)"}
  $("weekly").value=cur?weekQuota(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7)):Math.floor(budgetOf(m)*7/new Date(view.getFullYear(),view.getMonth()+1,0).getDate()+1e-9);
  $("base").value=S.base;$("extra").value=S.extra[m]||0;
- $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(items.filter(i=>i.c===c).reduce((a,i)=>a+i.v,0))))));
+ $("cats").replaceChildren(...Object.keys(CATS).map(c=>row(el("span",c),el("b",eur(tot$(S.items.filter(i=>i.d.startsWith(m)&&i.c===c)))))));
  const shown=items.filter(i=>!pf||i.p===pf);$("ftot").textContent=eur(tot$(shown));document.querySelectorAll("#filt button").forEach(b=>{const on=b.dataset.p===pf;b.setAttribute("aria-pressed",on);b.style.borderColor=on?"var(--y)":""});
  $("list").replaceChildren(...shown.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(i=>{
   const box=el("div",null,"item"),s=el("select"),x=el("button","Elimina","alt");
