@@ -19,6 +19,8 @@ button{background:var(--y);color:#000;border:0;font-weight:bold}
 .item{border-bottom:1px solid #333;padding:8px 0}
 .item b{color:var(--y)}
 .item select,.item button{padding:4px;font-size:16px}
+input.data{-webkit-appearance:none;appearance:none;width:auto;min-width:0;height:30px;padding:0 10px;font-size:14px;line-height:28px;border-radius:10px!important}
+input.data::-webkit-date-and-time-value{margin:0;min-height:0;text-align:center}
 small{color:#aaa}
 #msg{color:var(--g);min-height:20px;margin-top:6px}
 body{background:var(--bg,#000)}
@@ -301,7 +303,7 @@ $("t").addEventListener("input",preview);$("pay").addEventListener("change",prev
 $("f").addEventListener("submit",preview);$("undo").addEventListener("click",preview);
 // data modificabile: si salva con il pulsante, così il calendario non si chiude mentre scegli
 function dataSpesa(i){const c=el("input"),b=el("button","Salva data","alt"),prima=(i.rd||i.d).slice(0,10);
- c.type="date";c.value=prima;c.setAttribute("aria-label","Data di "+i.n);b.hidden=true;
+ c.type="date";c.className="data";c.value=prima;c.setAttribute("aria-label","Data di "+i.n);b.hidden=true;
  c.oninput=c.onchange=()=>{b.hidden=!c.value||c.value===prima};
  b.onclick=()=>{const d=c.value+"T12:00:00.000Z",q=(S.plan||[]).find(x=>x.id===i.pl);
   // per un reso cambia solo la data scritta: resta nel mese del suo anticipo
