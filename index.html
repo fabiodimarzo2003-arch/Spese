@@ -242,7 +242,7 @@ function draw(){
   Object.keys(CATS).forEach(c=>s.add(new Option(c,c,false,c===i.c)));
   s.onchange=()=>{i.c=s.value;S.learn[i.n.toLowerCase()]=s.value;save();draw()};
   x.onclick=()=>{if(x.textContent==="Elimina"){x.textContent="Confermi?";return}S.items.splice(S.items.indexOf(i),1);save();draw()};
-  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",new Date(i.rd||i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",new Date(i.rd||i.d).toLocaleDateString("it-IT",{timeZone:"UTC"})+", "+i.p),s),x);return box}));
+  box.append(row(el("span",i.n),el("b",eur(i.v))));if(i.pl)box.append(el("small",i.p+" · si gestisce in Anticipi e spese prefissate"));else box.append(row(el("small",i.p),s),x);box.append(dataSpesa(i));return box}));
  const nd=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),days=Array(nd).fill(0);
  items.filter(i=>!i.f&&i.v>0&&!(S.plan||[]).some(q=>q.id===i.pl&&q.t==="ant"&&q.done)).forEach(i=>days[+i.d.slice(8,10)-1]+=i.v);const mx=Math.max(...days);
  $("chart").replaceChildren(...days.map(v=>{const b=el("div");b.style.cssText="flex:1;background:"+(v?"var(--y)":"var(--z,#444)")+";height:"+(v?Math.max(4,v/mx*100):2)+"%";return b}));
@@ -299,6 +299,15 @@ function preview(){const out=$("prevw"),raw=$("t").value.trim(),a=raw.match(/^(.
  out.textContent=t?(t.bud?"Dopo: restano per il viaggio "+r(t.bud-tot$(t.items)):"Va nel viaggio "+t.n+", mese e settimana non cambiano"):"Dopo: mese "+r(nowL)+", settimana "+r(nowW)}
 $("t").addEventListener("input",preview);$("pay").addEventListener("change",preview);
 $("f").addEventListener("submit",preview);$("undo").addEventListener("click",preview);
+// data modificabile: si salva con il pulsante, così il calendario non si chiude mentre scegli
+function dataSpesa(i){const c=el("input"),b=el("button","Salva data","alt"),prima=(i.rd||i.d).slice(0,10);
+ c.type="date";c.value=prima;c.setAttribute("aria-label","Data di "+i.n);b.hidden=true;
+ c.oninput=c.onchange=()=>{b.hidden=!c.value||c.value===prima};
+ b.onclick=()=>{const d=c.value+"T12:00:00.000Z",q=(S.plan||[]).find(x=>x.id===i.pl);
+  // per un reso cambia solo la data scritta: resta nel mese del suo anticipo
+  if(i.r)i.rd=d;else{i.d=d;delete i.rd;if(q){q.m=d.slice(0,7);q.w=d;S.items.filter(x=>x.pl===q.id&&x.r).forEach(x=>x.d=d)}}
+  done()};
+ return row(c,b)}
 function ask(label,go,conf="Confermi?"){const b=el("button",label,"alt");b.onclick=()=>{if(b.textContent!==conf){b.textContent=conf;return}go()};return b}
 const done=()=>{save();draw()};
 const nato=q=>new Date(q.id-new Date(q.id).getTimezoneOffset()*6e4).toISOString();
@@ -313,7 +322,7 @@ function extras(items,spent,left,inc){S.plan=S.plan||[];S.trips=S.trips||[];
    // prefissata: la spesa entra quando è pagata. Anticipo: restituito = tolto dal mese in cui è stato fatto
    if(pre){if(c.checked){const m=meseDi(q),altro=m!==q.done.slice(0,7);S.items.push({n:q.n,v:q.v,c:guess(q.n),p:q.p,d:altro?m+"-01T12:00:00.000Z":q.done,rd:q.done,pl:q.id,r:false})}else unlink(q.id)}
    else if(c.checked)S.items.push(reso(q,q.done));else unlink(q.id,true);done()};
-  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),el("small","Scritto il "+nato(q).slice(0,10).split("-").reverse().join("/")),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()},q.t==="pre"&&q.done?"Elimini anche la spesa?":"Confermi?")));return box}));
+  box.append(row(el("span",(q.t==="pre"?"Prefissata: ":"Anticipo: ")+q.n),el("b",eur(q.v))),el("small","Scritto il "+(q.w||nato(q)).slice(0,10).split("-").reverse().join("/")),row(lab,ask("Elimina",()=>{unlink(q.id);S.plan.splice(S.plan.indexOf(q),1);done()},q.t==="pre"&&q.done?"Elimini anche la spesa?":"Confermi?")));return box}));
  const today=iso(new Date()),day=s=>s.split("-").reverse().join("/");
  $("vlist").replaceChildren(...S.trips.slice().reverse().map(t=>{const box=el("div",null,"item"),s=tot$(t.items);
   box.append(row(el("span",t.n+(today>=t.a&&today<=t.b?" (in corso)":"")),el("b",eur(s))),el("small",day(t.a)+" - "+day(t.b)));
